@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Build & release artifacts
+dist/
+dist-ssr/
+build/
+out/
+release/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Logs, OS & editor temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+*.tmp
+*.temp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Environment variables, secrets & private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# Local databases, personal data & scratch notes/screenshots
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+.calendar/
+要处理的问题/
