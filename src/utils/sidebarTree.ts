@@ -1,4 +1,46 @@
 import type { DateSortBasis, FolderEntry, NoteEntry } from "../types";
+import { getParentDirectory, normalizePathKey } from "./textStats";
+
+export type SidebarDragItem =
+  | { kind: "note"; path: string; title: string }
+  | { kind: "folder"; path: string; name: string; relativePath: string };
+
+/**
+ * Validates whether `dragItem` can be dropped into `targetDir`.
+ * Rejects dropping into the reserved `daily` directory, dropping onto the
+ * item's current parent directory, or (for folders) dropping onto itself or
+ * any of its descendants to prevent cyclic nesting.
+ */
+export function isValidSidebarDropTarget(
+  dragItem: SidebarDragItem,
+  targetDir: string,
+  targetRel?: string | null
+): boolean {
+  if (!targetDir || !targetDir.trim()) return false;
+
+  const relLower = (targetRel || "").trim().replace(/\\/g, "/").toLowerCase();
+  if (relLower === "daily" || relLower.startsWith("daily/")) {
+    return false;
+  }
+
+  const targetKey = normalizePathKey(targetDir).replace(/\\+$/, "");
+  const curParentKey = normalizePathKey(getParentDirectory(dragItem.path)).replace(/\\+$/, "");
+  if (targetKey === curParentKey) {
+    return false;
+  }
+
+  if (dragItem.kind === "folder") {
+    const sourceKey = normalizePathKey(dragItem.path).replace(/\\+$/, "");
+    if (targetKey === sourceKey) {
+      return false;
+    }
+    if (targetKey.startsWith(`${sourceKey}\\`)) {
+      return false;
+    }
+  }
+
+  return true;
+}
 
 export interface FolderTreeNode {
   path: string;

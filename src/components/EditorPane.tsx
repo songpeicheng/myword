@@ -23,9 +23,10 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
+import { openSearchPanel, searchKeymap } from "@codemirror/search";
 import { tags } from "@lezer/highlight";
 import { markdownLivePreview } from "../editor/livePreview";
+import { createChineseSearchExtension } from "../editor/searchConfig";
 import {
   createMarkdownEditingKeymap,
   tryBuildUrlPasteWrap,
@@ -312,7 +313,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
             indentOnInput(),
             highlightActiveLine(),
             EditorView.lineWrapping,
-            search({ top: true }),
+            createChineseSearchExtension(),
             placeholder("开始记录… 按 Ctrl+S 即可快速保存"),
             syntaxHighlighting(editorialHighlight),
             langCompRef.current.of(

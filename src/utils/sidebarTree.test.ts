@@ -5,6 +5,7 @@ import {
   collectNoteDateCounts,
   getNoteEffectiveDateStr,
   groupNotesByDate,
+  isValidSidebarDropTarget,
 } from "./sidebarTree";
 
 const mkNote = (overrides: Partial<NoteEntry>): NoteEntry => ({
@@ -99,5 +100,43 @@ describe("sidebarTree utils", () => {
     );
     expect(filtered[0].notes).toHaveLength(1);
     expect(filtered[0].notes[0].name).toBe("2026-11-15.md");
+  });
+
+  it("validates note and folder drag-drop targets and prevents cyclic folder nesting", () => {
+    const noteDrag = {
+      kind: "note" as const,
+      path: "C:\\MyWord\\工作\\spec.md",
+      title: "spec",
+    };
+    expect(isValidSidebarDropTarget(noteDrag, "C:\\MyWord\\归档", "归档")).toBe(true);
+    expect(isValidSidebarDropTarget(noteDrag, "C:\\MyWord", "")).toBe(true);
+    // Reject same parent directory (case/slash insensitive)
+    expect(isValidSidebarDropTarget(noteDrag, "c:/myword/工作/", "工作")).toBe(false);
+    // Reject reserved daily directory
+    expect(isValidSidebarDropTarget(noteDrag, "C:\\MyWord\\daily", "daily")).toBe(false);
+
+    const folderDrag = {
+      kind: "folder" as const,
+      path: "C:\\MyWord\\工作\\项目A",
+      name: "项目A",
+      relativePath: "工作/项目A",
+    };
+    // Valid moves: sibling folder or root
+    expect(isValidSidebarDropTarget(folderDrag, "C:\\MyWord\\归档", "归档")).toBe(true);
+    expect(isValidSidebarDropTarget(folderDrag, "C:\\MyWord", "")).toBe(true);
+    // Reject dropping into self, direct parent, or any descendant
+    expect(isValidSidebarDropTarget(folderDrag, "C:\\MyWord\\工作\\项目A", "工作/项目A")).toBe(
+      false
+    );
+    expect(isValidSidebarDropTarget(folderDrag, "C:\\MyWord\\工作", "工作")).toBe(false);
+    expect(
+      isValidSidebarDropTarget(
+        folderDrag,
+        "C:\\MyWord\\工作\\项目A\\子模块\\文档",
+        "工作/项目A/子模块/文档"
+      )
+    ).toBe(false);
+    // Reject daily folder
+    expect(isValidSidebarDropTarget(folderDrag, "C:\\MyWord\\daily", "daily")).toBe(false);
   });
 });

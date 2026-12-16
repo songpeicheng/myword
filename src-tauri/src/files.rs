@@ -11,10 +11,11 @@ use uuid::Uuid;
 use walkdir::WalkDir;
 
 use crate::encoding::{decode_bytes, decode_prefix_bytes, encode_text};
+use crate::history;
 use crate::models::{
-    AssetCleanupResult, BacklinkEntry, FileReadResult, FolderEntry, MoveNoteResult, NoteEntry,
-    QuickSaveResult, RenameExtResult, RenameItemResult, SavedImageResult, SearchMatch,
-    WorkspaceTree,
+    AssetCleanupResult, BacklinkEntry, FileReadResult, FolderEntry, MoveFolderResult,
+    MoveNoteResult, NoteEntry, QuickSaveResult, RenameExtResult, RenameItemResult,
+    SavedImageResult, SearchMatch, WorkspaceTree,
 };
 use crate::watcher::{normalize_path_key, FileWatcherManager};
 
@@ -337,7 +338,17 @@ pub fn quick_save_new_note(
     })
 }
 
+#[allow(dead_code)]
 pub fn rename_file_extension(
+    old_path_str: &str,
+    new_format: &str,
+    watcher: &FileWatcherManager,
+) -> Result<RenameExtResult, String> {
+    rename_file_extension_with_history(None, old_path_str, new_format, watcher)
+}
+
+pub fn rename_file_extension_with_history(
+    default_notes_dir: Option<&str>,
     old_path_str: &str,
     new_format: &str,
     watcher: &FileWatcherManager,
@@ -380,6 +391,10 @@ pub fn rename_file_extension(
         desired
     };
 
+    let old_snap_dir = default_notes_dir
+        .filter(|d| !d.trim().is_empty())
+        .map(|root| history::note_snapshot_dir(root, old_path_str));
+
     watcher.unwatch_file(old_path_str);
     watcher.suppress_path(&old_path, 1500);
     watcher.suppress_path(&final_target, 1500);
@@ -388,6 +403,14 @@ pub fn rename_file_extension(
 
     let new_path_str = final_target.to_string_lossy().to_string();
     watcher.watch_file(&new_path_str);
+
+    if let (Some(root), Some(old_snap)) = (
+        default_notes_dir.filter(|d| !d.trim().is_empty()),
+        old_snap_dir,
+    ) {
+        let new_snap = history::note_snapshot_dir(root, &new_path_str);
+        history::migrate_snapshot_dir(&old_snap, &new_snap);
+    }
 
     let new_name = final_target
         .file_name()
@@ -441,7 +464,17 @@ pub fn create_folder(
     })
 }
 
+#[allow(dead_code)]
 pub fn rename_item(
+    old_path_str: &str,
+    new_name: &str,
+    watcher: &FileWatcherManager,
+) -> Result<RenameItemResult, String> {
+    rename_item_with_history(None, old_path_str, new_name, watcher)
+}
+
+pub fn rename_item_with_history(
+    default_notes_dir: Option<&str>,
     old_path_str: &str,
     new_name: &str,
     watcher: &FileWatcherManager,
@@ -488,6 +521,20 @@ pub fn rename_item(
         return Err(format!("同目录下已存在「{}」", final_name));
     }
 
+    let clean_root = default_notes_dir.filter(|d| !d.trim().is_empty());
+    let old_note_snap = if !is_dir {
+        clean_root.map(|root| history::note_snapshot_dir(root, old_path_str))
+    } else {
+        None
+    };
+    let folder_history_entries = if is_dir {
+        clean_root
+            .map(|root| history::collect_folder_history_entries(root, &old_path))
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
     if !is_dir {
         watcher.unwatch_file(old_path_str);
     }
@@ -499,6 +546,12 @@ pub fn rename_item(
     let new_path_str = target.to_string_lossy().to_string();
     if !is_dir {
         watcher.watch_file(&new_path_str);
+        if let (Some(root), Some(old_snap)) = (clean_root, old_note_snap) {
+            let new_snap = history::note_snapshot_dir(root, &new_path_str);
+            history::migrate_snapshot_dir(&old_snap, &new_snap);
+        }
+    } else if let Some(root) = clean_root {
+        history::apply_folder_history_migration(root, &folder_history_entries, &target);
     }
 
     Ok(RenameItemResult {
@@ -507,6 +560,195 @@ pub fn rename_item(
         new_name: final_name,
         is_dir,
     })
+}
+
+/// Extracts `(raw_filename_token, decoded_disk_filename)` referenced via `./assets/<file>`
+/// or `.\assets\<file>` in note content.
+fn extract_relative_asset_refs(content: &str) -> Vec<(String, String)> {
+    let mut results: Vec<(String, String)> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+
+    for prefix in ["./assets/", ".\\assets\\"] {
+        let mut rest = content;
+        while let Some(idx) = rest.find(prefix) {
+            let after = &rest[idx + prefix.len()..];
+            let end = after
+                .find(|c: char| {
+                    matches!(
+                        c,
+                        ')' | ']' | '"' | '\'' | '>' | '<' | '\r' | '\n' | '\t' | ' ' | '?' | '#'
+                    )
+                })
+                .unwrap_or(after.len());
+            let raw_token = after[..end].trim();
+            if !raw_token.is_empty()
+                && !raw_token.contains("..")
+                && !raw_token.contains('/')
+                && !raw_token.contains('\\')
+            {
+                let disk_name = raw_token.replace("%20", " ");
+                let key = format!("{}|{}", raw_token, disk_name.to_lowercase());
+                if seen.insert(key) {
+                    results.push((raw_token.to_string(), disk_name));
+                }
+            }
+            rest = &after[end..];
+        }
+    }
+
+    results
+}
+
+fn move_or_copy_file(src: &Path, dest: &Path, should_move: bool) -> bool {
+    if should_move {
+        if fs::rename(src, dest).is_ok() {
+            return true;
+        }
+        if fs::copy(src, dest).is_ok() {
+            let _ = fs::remove_file(src);
+            return true;
+        }
+        false
+    } else {
+        fs::copy(src, dest).is_ok()
+    }
+}
+
+/// Migrates `./assets/...` files referenced by a moved note from `src_parent/assets`
+/// to `target_dir/assets`. Exclusive assets are moved; assets still referenced by other
+/// notes in `src_parent` are copied. Filename collisions with differing content get a
+/// unique name and the moved note's references are updated accordingly.
+fn migrate_note_assets(
+    src_parent: &Path,
+    target_dir: &Path,
+    moved_note_path: &Path,
+    note_content: &str,
+    encoding: &str,
+    eol: &str,
+    watcher: &FileWatcherManager,
+) {
+    let src_assets = src_parent.join("assets");
+    if !src_assets.is_dir() {
+        return;
+    }
+
+    let refs = extract_relative_asset_refs(note_content);
+    if refs.is_empty() {
+        return;
+    }
+
+    // Group raw tokens by disk filename (case-insensitive) and filter to existing files
+    let mut by_disk_lower: HashMap<String, (String, Vec<String>)> = HashMap::new();
+    for (raw_token, disk_name) in refs {
+        let src_file = src_assets.join(&disk_name);
+        if !src_file.is_file() {
+            continue;
+        }
+        let lower = disk_name.to_lowercase();
+        let entry = by_disk_lower
+            .entry(lower)
+            .or_insert_with(|| (disk_name.clone(), Vec::new()));
+        if !entry.1.contains(&raw_token) {
+            entry.1.push(raw_token);
+        }
+    }
+    if by_disk_lower.is_empty() {
+        return;
+    }
+
+    // Collect text of all other notes still remaining in `src_parent`
+    let mut sibling_text_lower = String::new();
+    if let Ok(entries) = fs::read_dir(src_parent) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() && is_supported_note_path(&p) {
+                if let Ok(bytes) = fs::read(&p) {
+                    let (decoded, _, _) = decode_bytes(&bytes);
+                    sibling_text_lower.push_str(&decoded.to_lowercase());
+                    sibling_text_lower.push('\n');
+                }
+            }
+        }
+    }
+
+    let dest_assets = target_dir.join("assets");
+    if fs::create_dir_all(&dest_assets).is_err() {
+        return;
+    }
+
+    let mut updated_content = note_content.to_string();
+    let mut content_changed = false;
+
+    for (lower_name, (disk_name, raw_tokens)) in by_disk_lower {
+        let src_file = src_assets.join(&disk_name);
+        if !src_file.is_file() {
+            continue;
+        }
+        let encoded_space = lower_name.replace(' ', "%20");
+        let still_referenced_in_src =
+            sibling_text_lower.contains(&lower_name) || sibling_text_lower.contains(&encoded_space);
+        let should_move = !still_referenced_in_src;
+
+        let dest_file = dest_assets.join(&disk_name);
+        if dest_file.exists() {
+            let same_bytes = match (fs::read(&src_file), fs::read(&dest_file)) {
+                (Ok(a), Ok(b)) => a == b,
+                _ => false,
+            };
+            if same_bytes {
+                if should_move {
+                    let _ = fs::remove_file(&src_file);
+                }
+            } else {
+                let stem = src_file
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("asset");
+                let ext = src_file
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("png");
+                let unique_dest = unique_path_in_dir(&dest_assets, stem, ext);
+                if move_or_copy_file(&src_file, &unique_dest, should_move) {
+                    if let Some(new_fname) = unique_dest.file_name().and_then(|n| n.to_str()) {
+                        let new_encoded = new_fname.replace(' ', "%20");
+                        for raw_tok in raw_tokens {
+                            let old_slash = format!("./assets/{}", raw_tok);
+                            let new_slash = format!("./assets/{}", new_encoded);
+                            if updated_content.contains(&old_slash) {
+                                updated_content = updated_content.replace(&old_slash, &new_slash);
+                                content_changed = true;
+                            }
+                            let old_back = format!(".\\assets\\{}", raw_tok);
+                            if updated_content.contains(&old_back) {
+                                updated_content = updated_content.replace(&old_back, &new_slash);
+                                content_changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            let _ = move_or_copy_file(&src_file, &dest_file, should_move);
+        }
+    }
+
+    if content_changed {
+        let _ = write_text_file(
+            &moved_note_path.to_string_lossy(),
+            &updated_content,
+            encoding,
+            eol,
+            watcher,
+        );
+    }
+
+    // Best-effort cleanup if old assets folder is now empty
+    if let Ok(mut iter) = fs::read_dir(&src_assets) {
+        if iter.next().is_none() {
+            let _ = fs::remove_dir(&src_assets);
+        }
+    }
 }
 
 pub fn move_note_to_folder(
@@ -539,6 +781,14 @@ pub fn move_note_to_folder(
         });
     }
 
+    // Read content & capture snapshot dir before moving
+    let decoded_before = fs::read(&src).ok().map(|b| decode_bytes(&b));
+    let old_snap_dir = if !default_notes_dir.trim().is_empty() {
+        Some(history::note_snapshot_dir(default_notes_dir, note_path_str))
+    } else {
+        None
+    };
+
     let stem = src
         .file_stem()
         .and_then(|s| s.to_str())
@@ -558,6 +808,25 @@ pub fn move_note_to_folder(
     let new_path_str = dest.to_string_lossy().to_string();
     watcher.watch_file(&new_path_str);
 
+    // Migrate local history snapshots to the new path hash
+    if let Some(old_snap) = old_snap_dir {
+        let new_snap = history::note_snapshot_dir(default_notes_dir, &new_path_str);
+        history::migrate_snapshot_dir(&old_snap, &new_snap);
+    }
+
+    // Migrate relative ./assets/... references so images never break
+    if let Some((note_content, encoding, eol)) = decoded_before {
+        migrate_note_assets(
+            src_parent,
+            &target_dir,
+            &dest,
+            &note_content,
+            &encoding,
+            &eol,
+            watcher,
+        );
+    }
+
     let new_name = dest
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
@@ -568,6 +837,110 @@ pub fn move_note_to_folder(
         new_path: new_path_str,
         new_name,
         relative_dir: to_slash_relative(&target_dir, &root),
+    })
+}
+
+pub fn move_folder_to_folder(
+    default_notes_dir: &str,
+    source_dir_str: &str,
+    target_parent_dir_str: &str,
+    watcher: &FileWatcherManager,
+) -> Result<MoveFolderResult, String> {
+    let root = PathBuf::from(default_notes_dir);
+    if !root.exists() || !root.is_dir() {
+        return Err("默认笔记根目录不可用".to_string());
+    }
+
+    let src = PathBuf::from(source_dir_str);
+    if !src.exists() || !src.is_dir() {
+        return Err("要移动的文件夹不存在".to_string());
+    }
+
+    let target_parent = PathBuf::from(target_parent_dir_str);
+    if !target_parent.exists() || !target_parent.is_dir() {
+        return Err("目标父文件夹不存在".to_string());
+    }
+
+    let root_key = normalize_path_key(&root);
+    let src_key = normalize_path_key(&src);
+    let target_key = normalize_path_key(&target_parent);
+
+    // Path safety checks: source must be strictly inside workspace root; target must be root or inside root
+    if src_key == root_key || !is_inside_dir(&src, &root) {
+        return Err("只能移动笔记工作区内的文件夹".to_string());
+    }
+    if target_key != root_key && !is_inside_dir(&target_parent, &root) {
+        return Err("目标目录必须在笔记工作区内".to_string());
+    }
+
+    let src_rel = to_slash_relative(&src, &root);
+    if src_rel.eq_ignore_ascii_case("daily")
+        || src_rel.to_ascii_lowercase().starts_with("daily/")
+    {
+        return Err("「每日笔记」为系统保留目录，不支持移动".to_string());
+    }
+    let target_rel = to_slash_relative(&target_parent, &root);
+    if target_rel.eq_ignore_ascii_case("daily")
+        || target_rel.to_ascii_lowercase().starts_with("daily/")
+    {
+        return Err("不能将文件夹移入「每日笔记」目录".to_string());
+    }
+
+    let folder_name = src
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "无法解析文件夹名称".to_string())?
+        .to_string();
+    if folder_name.starts_with('.') || folder_name.eq_ignore_ascii_case("assets") {
+        return Err(format!("「{}」为系统保留目录，不支持移动", folder_name));
+    }
+
+    // Anti-cycle check: target cannot be source itself or any descendant of source
+    if target_key == src_key {
+        return Err("不能将文件夹移动到自身内部".to_string());
+    }
+    if is_inside_dir(&target_parent, &src) {
+        return Err("不能将文件夹移动到其子文件夹内部".to_string());
+    }
+
+    // No-op if already in target parent
+    if let Some(src_parent) = src.parent() {
+        if normalize_path_key(src_parent) == target_key {
+            return Ok(MoveFolderResult {
+                old_path: source_dir_str.to_string(),
+                new_path: source_dir_str.to_string(),
+                new_name: folder_name,
+                relative_path: src_rel,
+                parent_relative: target_rel,
+            });
+        }
+    }
+
+    let dest = target_parent.join(&folder_name);
+    if dest.exists() {
+        return Err(format!("目标目录下已存在同名文件夹「{}」", folder_name));
+    }
+
+    // Capture history snapshot dirs before moving folder
+    let history_entries = history::collect_folder_history_entries(default_notes_dir, &src);
+
+    watcher.suppress_path(&src, 1500);
+    watcher.suppress_path(&dest, 1500);
+
+    fs::rename(&src, &dest).map_err(|e| format!("移动文件夹失败: {}", e))?;
+
+    // Migrate history snapshots for all moved notes under this folder
+    history::apply_folder_history_migration(default_notes_dir, &history_entries, &dest);
+
+    let new_path_str = dest.to_string_lossy().to_string();
+    let new_rel = to_slash_relative(&dest, &root);
+
+    Ok(MoveFolderResult {
+        old_path: source_dir_str.to_string(),
+        new_path: new_path_str,
+        new_name: folder_name,
+        relative_path: new_rel,
+        parent_relative: target_rel,
     })
 }
 
@@ -1350,6 +1723,176 @@ mod tests {
 
         let links = find_backlinks(tmp.to_str().unwrap(), target.to_str().unwrap()).unwrap();
         assert_eq!(links.len(), 2);
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn move_folder_handles_valid_cycle_conflict_and_history_migration() {
+        let tmp = std::env::temp_dir().join(format!("myword_mvdir_test_{}", Uuid::new_v4()));
+        fs::create_dir_all(&tmp).unwrap();
+        let root_str = tmp.to_str().unwrap();
+        let watcher = FileWatcherManager::new();
+
+        let work = create_folder(root_str, "", "工作").unwrap();
+        let sub = create_folder(root_str, &work.relative_path, "项目A").unwrap();
+        let archive = create_folder(root_str, "", "归档").unwrap();
+        let daily = create_folder(root_str, "", "daily").unwrap();
+
+        // Create a note inside 工作/项目A and record a history snapshot
+        let note_path = Path::new(&sub.path).join("方案.md");
+        write_text_file(
+            note_path.to_str().unwrap(),
+            "# 方案 v1\n详细设计",
+            "UTF-8",
+            "LF",
+            &watcher,
+        )
+        .unwrap();
+        let snap = history::maybe_record_snapshot(
+            root_str,
+            note_path.to_str().unwrap(),
+            "# 方案 v1\n详细设计",
+            true,
+        )
+        .unwrap()
+        .unwrap();
+
+        // Anti-cycle: cannot move folder into itself or its descendant
+        assert!(move_folder_to_folder(root_str, &work.path, &work.path, &watcher).is_err());
+        assert!(move_folder_to_folder(root_str, &work.path, &sub.path, &watcher).is_err());
+
+        // Reserved daily folder cannot be moved or targeted
+        assert!(move_folder_to_folder(root_str, &daily.path, &archive.path, &watcher).is_err());
+        assert!(move_folder_to_folder(root_str, &sub.path, &daily.path, &watcher).is_err());
+
+        // Name conflict: create 归档/项目A then try moving 工作/项目A into 归档
+        let dup = create_folder(root_str, &archive.relative_path, "项目A").unwrap();
+        assert!(move_folder_to_folder(root_str, &sub.path, &archive.path, &watcher).is_err());
+        fs::remove_dir_all(&dup.path).unwrap();
+
+        // Valid move: 工作/项目A -> 归档/项目A
+        let moved = move_folder_to_folder(root_str, &sub.path, &archive.path, &watcher).unwrap();
+        assert_eq!(moved.relative_path, "归档/项目A");
+        assert_eq!(moved.parent_relative, "归档");
+        assert!(!Path::new(&sub.path).exists());
+        let moved_note = Path::new(&moved.new_path).join("方案.md");
+        assert!(moved_note.exists());
+
+        // History snapshot must have migrated cleanly to the new note path
+        let snaps = history::list_note_snapshots(root_str, moved_note.to_str().unwrap()).unwrap();
+        assert_eq!(snaps.len(), 1);
+        assert_eq!(snaps[0].id, snap.id);
+
+        // Move back to workspace root
+        let to_root = move_folder_to_folder(root_str, &moved.new_path, root_str, &watcher).unwrap();
+        assert_eq!(to_root.relative_path, "项目A");
+        assert_eq!(to_root.parent_relative, "");
+        let root_note = Path::new(&to_root.new_path).join("方案.md");
+        let root_snaps = history::list_note_snapshots(root_str, root_note.to_str().unwrap()).unwrap();
+        assert_eq!(root_snaps.len(), 1);
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn move_note_migrates_exclusive_shared_and_conflicting_assets_and_history() {
+        let tmp = std::env::temp_dir().join(format!("myword_assets_mv_{}", Uuid::new_v4()));
+        fs::create_dir_all(&tmp).unwrap();
+        let root_str = tmp.to_str().unwrap();
+        let watcher = FileWatcherManager::new();
+
+        let src_dir = tmp.join("inbox");
+        let dst_dir = tmp.join("docs");
+        fs::create_dir_all(src_dir.join("assets")).unwrap();
+        fs::create_dir_all(dst_dir.join("assets")).unwrap();
+
+        // Assets in source directory
+        fs::write(src_dir.join("assets").join("solo.png"), b"SOLO_BYTES").unwrap();
+        fs::write(src_dir.join("assets").join("shared.png"), b"SHARED_BYTES").unwrap();
+        fs::write(src_dir.join("assets").join("clash.png"), b"NEW_CLASH_BYTES").unwrap();
+        // Existing different image with same filename in target directory
+        fs::write(dst_dir.join("assets").join("clash.png"), b"OLD_TARGET_BYTES").unwrap();
+
+        let note_a = src_dir.join("article.md");
+        let note_a_content = "# 文章\n![s](./assets/solo.png)\n![sh](./assets/shared.png)\n![c](./assets/clash.png)\n";
+        write_text_file(note_a.to_str().unwrap(), note_a_content, "UTF-8", "LF", &watcher).unwrap();
+
+        let note_b = src_dir.join("sibling.md");
+        write_text_file(
+            note_b.to_str().unwrap(),
+            "# 另一篇\n![sh](./assets/shared.png)\n",
+            "UTF-8",
+            "LF",
+            &watcher,
+        )
+        .unwrap();
+
+        // Record snapshot before move
+        history::maybe_record_snapshot(root_str, note_a.to_str().unwrap(), note_a_content, true)
+            .unwrap()
+            .unwrap();
+
+        let moved = move_note_to_folder(
+            root_str,
+            note_a.to_str().unwrap(),
+            dst_dir.to_str().unwrap(),
+            &watcher,
+        )
+        .unwrap();
+
+        // Exclusive asset moved (deleted from src, present in dst)
+        assert!(!src_dir.join("assets").join("solo.png").exists());
+        assert_eq!(
+            fs::read(dst_dir.join("assets").join("solo.png")).unwrap(),
+            b"SOLO_BYTES"
+        );
+
+        // Shared asset copied (preserved in src AND present in dst)
+        assert!(src_dir.join("assets").join("shared.png").exists());
+        assert_eq!(
+            fs::read(dst_dir.join("assets").join("shared.png")).unwrap(),
+            b"SHARED_BYTES"
+        );
+
+        // Conflicting asset preserved original dst file, moved to unique name & updated note link
+        assert!(!src_dir.join("assets").join("clash.png").exists());
+        assert_eq!(
+            fs::read(dst_dir.join("assets").join("clash.png")).unwrap(),
+            b"OLD_TARGET_BYTES"
+        );
+        assert_eq!(
+            fs::read(dst_dir.join("assets").join("clash (2).png")).unwrap(),
+            b"NEW_CLASH_BYTES"
+        );
+        let moved_text = fs::read_to_string(&moved.new_path).unwrap();
+        assert!(moved_text.contains("./assets/clash%20(2).png"));
+        assert!(moved_text.contains("./assets/solo.png"));
+        assert!(moved_text.contains("./assets/shared.png"));
+
+        // History migrated with note, and survives rename + extension change too
+        let snaps = history::list_note_snapshots(root_str, &moved.new_path).unwrap();
+        assert_eq!(snaps.len(), 1);
+
+        let renamed =
+            rename_item_with_history(Some(root_str), &moved.new_path, "renamed_article", &watcher)
+                .unwrap();
+        assert_eq!(
+            history::list_note_snapshots(root_str, &renamed.new_path)
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let ext_changed =
+            rename_file_extension_with_history(Some(root_str), &renamed.new_path, "txt", &watcher)
+                .unwrap();
+        assert_eq!(
+            history::list_note_snapshots(root_str, &ext_changed.new_path)
+                .unwrap()
+                .len(),
+            1
+        );
 
         let _ = fs::remove_dir_all(&tmp);
     }

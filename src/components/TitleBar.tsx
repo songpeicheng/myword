@@ -21,6 +21,8 @@ interface TitleBarProps {
   activeTabId: string;
   sidebarOpen: boolean;
   calendarEnabled: boolean;
+  maximized: boolean;
+  onToggleMaximize: () => void;
   onToggleSidebar: () => void;
   onToggleCalendar: () => void;
   onSelectTab: (id: string) => void;
@@ -44,6 +46,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   activeTabId,
   sidebarOpen,
   calendarEnabled,
+  maximized,
+  onToggleMaximize,
   onToggleSidebar,
   onToggleCalendar,
   onSelectTab,
@@ -55,13 +59,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   onQuickSave,
   onOpenSettings,
 }) => {
-  const [maximized, setMaximized] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<TabCtxMenu | null>(null);
   const activeTabElRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    tauriApi.isWindowMaximized().then(setMaximized).catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!ctxMenu) return;
@@ -78,9 +77,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
     activeTabElRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [activeTabId, tabs.length]);
 
-  const handleToggleMaximize = async () => {
-    const next = await tauriApi.toggleMaximizeWindow();
-    setMaximized(next);
+  const handleToggleMaximize = () => {
+    onToggleMaximize();
   };
 
   const openTabMenu = (e: React.MouseEvent, tabId: string) => {

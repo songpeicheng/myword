@@ -34,7 +34,9 @@ import {
   buildFolderTree,
   collectNoteDateCounts,
   groupNotesByDate,
+  isValidSidebarDropTarget,
   type FolderTreeNode,
+  type SidebarDragItem,
 } from "../utils/sidebarTree";
 import { getTodayDateStr } from "../services/lunarCalendar";
 import { SidebarMiniCalendar } from "./SidebarMiniCalendar";
@@ -58,6 +60,7 @@ interface SidebarProps {
   onCreateFolder: (parentRelative: string, name: string) => Promise<boolean>;
   onRenameItem: (oldPath: string, newName: string) => Promise<boolean>;
   onMoveNote: (notePath: string, targetDir: string) => Promise<boolean>;
+  onMoveFolder: (sourceDir: string, targetParentDir: string) => Promise<boolean>;
   onTogglePinNote: (path: string) => void;
   onOpenDailyNote: (dateStr: string) => void;
   onRefreshNotes: () => void;
@@ -71,7 +74,7 @@ type ContextMenuState =
   | null;
 
 interface PointerDragState {
-  note: NoteEntry;
+  item: SidebarDragItem;
   x: number;
   y: number;
   targetDir: string | null;
@@ -82,6 +85,7 @@ const SIDEBAR_WIDTH_KEY = "myword_sidebar_width";
 const DEFAULT_SIDEBAR_WIDTH = 268;
 const MIN_SIDEBAR_WIDTH = 200;
 const MAX_SIDEBAR_WIDTH = 480;
+const DRAG_SCROLL_EDGE_PX = 36;
 
 function loadSavedSidebarWidth(): number {
   try {
@@ -93,11 +97,6 @@ function loadSavedSidebarWidth(): number {
     // ignore
   }
   return DEFAULT_SIDEBAR_WIDTH;
-}
-
-function getParentDirPath(filePath: string): string {
-  const idx = Math.max(filePath.lastIndexOf("/"), filePath.lastIndexOf("\\"));
-  return idx > 0 ? filePath.slice(0, idx) : "";
 }
 
 function renderHighlightedText(text: string, query: string): React.ReactNode {
@@ -137,6 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCreateFolder,
   onRenameItem,
   onMoveNote,
+  onMoveFolder,
   onTogglePinNote,
   onOpenDailyNote,
   onRefreshNotes,
@@ -185,8 +185,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Pointer-events drag & drop (works reliably inside Tauri WebView2 on Windows!)
   const [dragState, setDragState] = useState<PointerDragState | null>(null);
+  const sidebarListRef = useRef<HTMLDivElement | null>(null);
   const pendingDragRef = useRef<{
-    note: NoteEntry;
+    item: SidebarDragItem;
     startX: number;
     startY: number;
     active: boolean;
@@ -195,10 +196,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     dir: null,
     label: null,
   });
+  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
+  const autoScrollRafRef = useRef<number | null>(null);
   const hoverExpandTimerRef = useRef<{ rel: string; timer: number } | null>(null);
   const suppressClickUntilRef = useRef<number>(0);
   const onMoveNoteRef = useRef(onMoveNote);
   onMoveNoteRef.current = onMoveNote;
+  const onMoveFolderRef = useRef(onMoveFolder);
+  onMoveFolderRef.current = onMoveFolder;
   const expandedDirsRef = useRef(expandedDirs);
   expandedDirsRef.current = expandedDirs;
 
@@ -216,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
   }, [ctxMenu]);
 
-  // Global pointer listeners for custom note drag-and-drop
+  // Global pointer listeners for custom note & folder drag-and-drop
   useEffect(() => {
     const clearHoverExpand = () => {
       if (hoverExpandTimerRef.current) {
@@ -225,9 +230,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
     };
 
+    const stopAutoScroll = () => {
+      if (autoScrollRafRef.current !== null) {
+        window.cancelAnimationFrame(autoScrollRafRef.current);
+        autoScrollRafRef.current = null;
+      }
+    };
+
+    const ensureAutoScroll = () => {
+      if (autoScrollRafRef.current !== null) return;
+      const tick = () => {
+        const pending = pendingDragRef.current;
+        const pos = pointerPosRef.current;
+        const listEl = sidebarListRef.current;
+        if (!pending || !pending.active || !pos || !listEl) {
+          autoScrollRafRef.current = null;
+          return;
+        }
+        const rect = listEl.getBoundingClientRect();
+        if (pos.x >= rect.left - 24 && pos.x <= rect.right + 24) {
+          const distTop = pos.y - rect.top;
+          const distBottom = rect.bottom - pos.y;
+          if (distTop >= 0 && distTop < DRAG_SCROLL_EDGE_PX) {
+            const speed = Math.max(2, Math.ceil(((DRAG_SCROLL_EDGE_PX - distTop) / DRAG_SCROLL_EDGE_PX) * 9));
+            listEl.scrollTop -= speed;
+          } else if (distBottom >= 0 && distBottom < DRAG_SCROLL_EDGE_PX) {
+            const speed = Math.max(2, Math.ceil(((DRAG_SCROLL_EDGE_PX - distBottom) / DRAG_SCROLL_EDGE_PX) * 9));
+            listEl.scrollTop += speed;
+          }
+        }
+        autoScrollRafRef.current = window.requestAnimationFrame(tick);
+      };
+      autoScrollRafRef.current = window.requestAnimationFrame(tick);
+    };
+
     const cleanupDrag = () => {
       clearHoverExpand();
+      stopAutoScroll();
       pendingDragRef.current = null;
+      pointerPosRef.current = null;
       dragTargetRef.current = { dir: null, label: null };
       document.body.classList.remove("myword-dragging");
       setDragState(null);
@@ -237,14 +278,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       const pending = pendingDragRef.current;
       if (!pending) return;
 
+      pointerPosRef.current = { x: e.clientX, y: e.clientY };
+
       if (!pending.active) {
         const dist = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY);
         if (dist < 6) return;
         pending.active = true;
         document.body.classList.add("myword-dragging");
+        ensureAutoScroll();
       }
 
-      // Hit-test drop targets under cursor
+      // Hit-test drop targets under cursor (innermost element first)
       let foundDir: string | null = null;
       let foundLabel: string | null = null;
       let foundRel: string | null = null;
@@ -260,15 +304,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
 
-      // Avoid highlighting current parent directory as a drop move target
-      const curParent = normalizePathKey(getParentDirPath(pending.note.path));
-      if (foundDir && normalizePathKey(foundDir) === curParent) {
+      // Reject invalid drop targets (same parent, daily, self, or descendant folder)
+      if (foundDir && !isValidSidebarDropTarget(pending.item, foundDir, foundRel)) {
         foundDir = null;
         foundLabel = null;
+        foundRel = null;
       }
 
-      // Auto-expand collapsed folder if user hovers over it for 550ms while dragging
-      if (foundRel && !expandedDirsRef.current.has(foundRel)) {
+      // Auto-expand collapsed folder if user hovers over a valid folder for 550ms while dragging
+      if (foundDir && foundRel && !expandedDirsRef.current.has(foundRel)) {
         if (!hoverExpandTimerRef.current || hoverExpandTimerRef.current.rel !== foundRel) {
           clearHoverExpand();
           const relToOpen = foundRel;
@@ -286,7 +330,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       dragTargetRef.current = { dir: foundDir, label: foundLabel };
       setDragState({
-        note: pending.note,
+        item: pending.item,
         x: e.clientX,
         y: e.clientY,
         targetDir: foundDir,
@@ -298,14 +342,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       const pending = pendingDragRef.current;
       if (!pending) return;
       const wasActive = pending.active;
-      const note = pending.note;
+      const item = pending.item;
       const dropDir = dragTargetRef.current.dir;
       cleanupDrag();
 
       if (wasActive) {
         suppressClickUntilRef.current = Date.now() + 250;
         if (dropDir) {
-          void onMoveNoteRef.current(note.path, dropDir);
+          if (item.kind === "folder") {
+            void onMoveFolderRef.current(item.path, dropDir);
+          } else {
+            void onMoveNoteRef.current(item.path, dropDir);
+          }
         }
       }
     };
@@ -323,6 +371,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     window.addEventListener("keydown", onKeyDown);
     return () => {
       clearHoverExpand();
+      stopAutoScroll();
       document.body.classList.remove("myword-dragging");
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -456,7 +505,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (isRenaming || e.button !== 0) return;
     if ((e.target as HTMLElement).closest("button, input")) return;
     pendingDragRef.current = {
-      note,
+      item: {
+        kind: "note",
+        path: note.path,
+        title: note.isDaily && note.dailyDate ? note.dailyDate : note.title,
+      },
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+    };
+  };
+
+  const handleFolderPointerDown = (
+    e: React.PointerEvent,
+    folder: FolderTreeNode,
+    isRenaming: boolean
+  ) => {
+    if (folder.isDaily || isRenaming || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("button, input")) return;
+    pendingDragRef.current = {
+      item: {
+        kind: "folder",
+        path: folder.path,
+        name: folder.name,
+        relativePath: folder.relativePath,
+      },
       startX: e.clientX,
       startY: e.clientY,
       active: false,
@@ -466,7 +539,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderTreeNoteRow = (note: NoteEntry, depth: number) => {
     const isActive = activeKey === normalizePathKey(note.path);
     const isRenaming = renamingPath === note.path;
-    const isDraggingThis = dragState?.note.path === note.path;
+    const isDraggingThis =
+      dragState?.item.kind === "note" && dragState.item.path === note.path;
 
     return (
       <div
@@ -534,15 +608,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const isExpanded = expandedDirs.has(node.relativePath);
     const isRenaming = renamingPath === node.path;
     const isDragOver = !node.isDaily && dragState?.targetDir === node.path;
+    const isDraggingThis =
+      !node.isDaily && dragState?.item.kind === "folder" && dragState.item.path === node.path;
 
     return (
-      <div key={node.relativePath} className="tree-folder-block">
+      <div
+        key={node.relativePath}
+        className={`tree-folder-block ${isDragOver ? "drag-over" : ""} ${isDraggingThis ? "is-dragging" : ""}`}
+        data-drop-dir={node.isDaily ? undefined : node.path}
+        data-drop-label={node.isDaily ? undefined : node.relativePath}
+        data-drop-rel={node.isDaily ? undefined : node.relativePath}
+      >
         <div
           className={`tree-folder-row ${node.isDaily ? "is-daily" : ""} ${isDragOver ? "drag-over" : ""}`}
           style={{ paddingLeft: `${8 + depth * 14}px` }}
-          data-drop-dir={node.isDaily ? undefined : node.path}
-          data-drop-label={node.isDaily ? undefined : node.relativePath}
-          data-drop-rel={node.isDaily ? undefined : node.relativePath}
+          onPointerDown={(e) => handleFolderPointerDown(e, node, isRenaming)}
           onClick={() => {
             if (Date.now() < suppressClickUntilRef.current) return;
             if (!isRenaming) toggleExpand(node.relativePath);
@@ -650,10 +730,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div
                   className="tree-empty-hint"
                   style={{ paddingLeft: `${26 + depth * 14}px` }}
-                  data-drop-dir={node.isDaily ? undefined : node.path}
-                  data-drop-label={node.isDaily ? undefined : node.relativePath}
                 >
-                  {node.isDaily ? "暂无每日日志" : "空文件夹 · 可拖入笔记"}
+                  {node.isDaily ? "暂无每日日志" : "空文件夹 · 可拖入笔记或文件夹"}
                 </div>
               )}
           </div>
@@ -808,7 +886,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      <div className="sidebar-list">
+      <div className="sidebar-list" ref={sidebarListRef}>
         {!isSearchMode && pinnedNotes.length > 0 && (
           <div className="pinned-notes-section">
             <button
@@ -824,12 +902,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {pinsExpanded &&
               pinnedNotes.map((note) => {
                 const isActive = activeKey === normalizePathKey(note.path);
+                const isDraggingThis =
+                  dragState?.item.kind === "note" && dragState.item.path === note.path;
                 const displayTitle =
                   note.isDaily && note.dailyDate ? note.dailyDate : note.title;
                 return (
                   <div
                     key={`pin-${note.path}`}
-                    className={`tree-note-row date-note-row ${isActive ? "active" : ""}`}
+                    className={`tree-note-row date-note-row ${isActive ? "active" : ""} ${isDraggingThis ? "is-dragging" : ""}`}
+                    onPointerDown={(e) => handleNotePointerDown(e, note, false)}
                     onMouseDown={(e) => {
                       if (e.button === 1) e.preventDefault();
                     }}
@@ -839,9 +920,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onOpenNote(note.path, { keepExistingTabs: true });
                       }
                     }}
-                    onClick={(e) =>
-                      onOpenNote(note.path, { keepExistingTabs: e.ctrlKey || e.metaKey })
-                    }
+                    onClick={(e) => {
+                      if (Date.now() < suppressClickUntilRef.current) return;
+                      onOpenNote(note.path, { keepExistingTabs: e.ctrlKey || e.metaKey });
+                    }}
                     onContextMenu={(e) =>
                       openMenuAt(e, { kind: "note", note, x: e.clientX, y: e.clientY })
                     }
@@ -956,7 +1038,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
 
               {builtTree.rootNotes.length > 0 && (
-                <div className="root-inbox-section">
+                <div
+                  className={`root-inbox-section ${dragState?.targetDir === defaultNotesDir ? "drag-over" : ""}`}
+                  data-drop-dir={defaultNotesDir}
+                  data-drop-label="根目录（未分类）"
+                >
                   {(builtTree.dailyFolder || builtTree.customFolders.length > 0) && (
                     <div className="sidebar-section-caption">未分类</div>
                   )}
@@ -1233,7 +1319,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="drag-ghost-pill"
           style={{ left: dragState.x + 14, top: dragState.y + 12 }}
         >
-          <span className="drag-ghost-title">{dragState.note.title}</span>
+          {dragState.item.kind === "folder" && (
+            <Folder size={13} style={{ color: "var(--text-accent)", flexShrink: 0 }} />
+          )}
+          <span className="drag-ghost-title">
+            {dragState.item.kind === "folder" ? dragState.item.name : dragState.item.title}
+          </span>
           {dragState.targetLabel && (
             <span className="drag-ghost-target">→ {dragState.targetLabel}</span>
           )}

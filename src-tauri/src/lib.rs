@@ -21,9 +21,9 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::models::{
     AppSettings, AssetCleanupResult, BacklinkEntry, CalendarWidgetSettings, DailyNoteSyncPayload,
-    DayDetail, DraftSession, FileReadResult, FolderEntry, MonthOverview, MoveNoteResult,
-    NoteEntry, NoteSnapshotMeta, QuickSaveResult, RenameExtResult, RenameItemResult,
-    SavedImageResult, SearchMatch, TodoItem, WorkspaceTree,
+    DayDetail, DraftSession, FileReadResult, FolderEntry, MonthOverview, MoveFolderResult,
+    MoveNoteResult, NoteEntry, NoteSnapshotMeta, QuickSaveResult, RenameExtResult,
+    RenameItemResult, SavedImageResult, SearchMatch, TodoItem, WorkspaceTree,
 };
 use crate::watcher::FileWatcherManager;
 
@@ -39,7 +39,6 @@ struct RuntimeState {
     is_quitting: AtomicBool,
     startup_files: Mutex<Vec<String>>,
     current_shortcut: Mutex<Option<String>>,
-    calendar_pin_mode: Mutex<String>,
 }
 
 fn show_and_focus_main(app: &AppHandle, focus_editor: bool) {
@@ -100,7 +99,7 @@ fn create_or_show_calendar_widget(
     if let Some(existing) = app.get_webview_window(CALENDAR_LABEL) {
         let _ = existing.show();
         desktop_pin::apply_tool_window_and_corners(&existing);
-        desktop_pin::apply_pin_mode(&existing, &cfg.pin_mode);
+        desktop_pin::apply_standard_widget_layer(&existing);
         desktop_pin::apply_frosted_glass(&existing, cfg.theme == "dark", cfg.opacity);
         return Ok(existing);
     }
@@ -130,7 +129,7 @@ fn create_or_show_calendar_widget(
     .map_err(|e| format!("创建桌面日历窗口失败: {}", e))?;
 
     desktop_pin::apply_tool_window_and_corners(&win);
-    desktop_pin::apply_pin_mode(&win, &cfg.pin_mode);
+    desktop_pin::apply_standard_widget_layer(&win);
     desktop_pin::apply_frosted_glass(&win, cfg.theme == "dark", cfg.opacity);
     Ok(win)
 }
@@ -173,12 +172,8 @@ fn collect_file_args<I: IntoIterator<Item = String>>(args: I) -> Vec<String> {
 
 fn apply_calendar_settings_runtime(
     app: &AppHandle,
-    runtime: &RuntimeState,
     cfg: &CalendarWidgetSettings,
 ) -> Result<(), String> {
-    if let Ok(mut mode) = runtime.calendar_pin_mode.lock() {
-        *mode = cfg.pin_mode.clone();
-    }
     let _ = desktop_pin::set_autostart(cfg.autostart);
 
     if cfg.enabled {
@@ -218,7 +213,7 @@ fn save_settings(
         register_shortcut_internal(&app, &runtime, &settings.global_shortcut)?;
     }
 
-    apply_calendar_settings_runtime(&app, &runtime, &settings.calendar_widget)?;
+    apply_calendar_settings_runtime(&app, &settings.calendar_widget)?;
     let _ = app.emit("settings-updated", &settings);
     Ok(())
 }
@@ -226,13 +221,12 @@ fn save_settings(
 #[tauri::command]
 fn update_calendar_widget_settings(
     app: AppHandle,
-    runtime: State<'_, RuntimeState>,
     widget_settings: CalendarWidgetSettings,
 ) -> Result<AppSettings, String> {
     let mut settings = drafts::load_settings();
     settings.calendar_widget = widget_settings;
     drafts::save_settings(&settings)?;
-    apply_calendar_settings_runtime(&app, &runtime, &settings.calendar_widget)?;
+    apply_calendar_settings_runtime(&app, &settings.calendar_widget)?;
     let _ = app.emit("settings-updated", &settings);
     Ok(settings)
 }
@@ -288,15 +282,12 @@ fn save_calendar_position(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn toggle_calendar_widget(
-    app: AppHandle,
-    runtime: State<'_, RuntimeState>,
-) -> Result<bool, String> {
+fn toggle_calendar_widget(app: AppHandle) -> Result<bool, String> {
     let mut settings = drafts::load_settings();
     let next_enabled = !settings.calendar_widget.enabled;
     settings.calendar_widget.enabled = next_enabled;
     drafts::save_settings(&settings)?;
-    apply_calendar_settings_runtime(&app, &runtime, &settings.calendar_widget)?;
+    apply_calendar_settings_runtime(&app, &settings.calendar_widget)?;
     let _ = app.emit("settings-updated", &settings);
     Ok(next_enabled)
 }
@@ -401,7 +392,13 @@ fn rename_file_extension(
     new_format: String,
     watcher: State<'_, FileWatcherManager>,
 ) -> Result<RenameExtResult, String> {
-    files::rename_file_extension(&path, &new_format, &watcher)
+    let settings = drafts::load_settings();
+    files::rename_file_extension_with_history(
+        Some(&settings.default_notes_dir),
+        &path,
+        &new_format,
+        &watcher,
+    )
 }
 
 #[tauri::command]
@@ -425,7 +422,13 @@ fn rename_item(
     new_name: String,
     watcher: State<'_, FileWatcherManager>,
 ) -> Result<RenameItemResult, String> {
-    let res = files::rename_item(&old_path, &new_name, &watcher)?;
+    let settings = drafts::load_settings();
+    let res = files::rename_item_with_history(
+        Some(&settings.default_notes_dir),
+        &old_path,
+        &new_name,
+        &watcher,
+    )?;
     let _ = app.emit("calendar-data-changed", ());
     Ok(res)
 }
@@ -439,6 +442,23 @@ fn move_note_to_folder(
     watcher: State<'_, FileWatcherManager>,
 ) -> Result<MoveNoteResult, String> {
     let res = files::move_note_to_folder(&default_notes_dir, &note_path, &target_dir, &watcher)?;
+    let _ = app.emit("calendar-data-changed", ());
+    Ok(res)
+}
+
+#[tauri::command]
+fn move_folder_to_folder(
+    app: AppHandle,
+    default_notes_dir: Option<String>,
+    source_dir: String,
+    target_parent_dir: String,
+    watcher: State<'_, FileWatcherManager>,
+) -> Result<MoveFolderResult, String> {
+    let root_dir = default_notes_dir
+        .filter(|d| !d.trim().is_empty())
+        .unwrap_or_else(|| drafts::load_settings().default_notes_dir);
+    let res =
+        files::move_folder_to_folder(&root_dir, &source_dir, &target_parent_dir, &watcher)?;
     let _ = app.emit("calendar-data-changed", ());
     Ok(res)
 }
@@ -665,7 +685,6 @@ pub fn run() {
         is_quitting: AtomicBool::new(false),
         startup_files: Mutex::new(initial_files.clone()),
         current_shortcut: Mutex::new(None),
-        calendar_pin_mode: Mutex::new(initial_settings.calendar_widget.pin_mode.clone()),
     };
     let watcher_manager = FileWatcherManager::new();
 
@@ -731,8 +750,7 @@ pub fn run() {
                         let mut s = drafts::load_settings();
                         s.calendar_widget.enabled = !s.calendar_widget.enabled;
                         let _ = drafts::save_settings(&s);
-                        let rt = app.state::<RuntimeState>();
-                        let _ = apply_calendar_settings_runtime(app, &rt, &s.calendar_widget);
+                        let _ = apply_calendar_settings_runtime(app, &s.calendar_widget);
                         let _ = app.emit("settings-updated", &s);
                     }
                     "new_note" => {
@@ -781,14 +799,6 @@ pub fn run() {
                         let _ = window.hide();
                     }
                 }
-                WindowEvent::Focused(false) if label == CALENDAR_LABEL => {
-                    let runtime = window.state::<RuntimeState>();
-                    if let Ok(mode) = runtime.calendar_pin_mode.lock() {
-                        if let Some(wv) = window.app_handle().get_webview_window(CALENDAR_LABEL) {
-                            desktop_pin::send_to_bottom_if_desktop_mode(&wv, &mode);
-                        }
-                    };
-                }
                 _ => {}
             }
         })
@@ -812,6 +822,7 @@ pub fn run() {
             create_folder,
             rename_item,
             move_note_to_folder,
+            move_folder_to_folder,
             save_pasted_image,
             list_notes,
             search_notes,

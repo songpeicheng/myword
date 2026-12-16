@@ -119,6 +119,7 @@ export const App: React.FC = () => {
   const [recentPaths, setRecentPaths] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [initialized, setInitialized] = useState(false);
+  const [windowMaximized, setWindowMaximized] = useState(false);
 
   // Full-text search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -401,6 +402,46 @@ export const App: React.FC = () => {
       cancelled = true;
     };
   }, [openFilePaths, persistDraftsSoon, refreshNotes]);
+
+  // Sync frameless window maximize state (handles titlebar button, double-click, Aero Snap & Win+Up)
+  useEffect(() => {
+    let active = true;
+    let unlistenResize: (() => void) | null = null;
+
+    const syncMaximized = () => {
+      tauriApi
+        .isWindowMaximized()
+        .then((val) => {
+          if (active) setWindowMaximized(val);
+        })
+        .catch(() => {});
+    };
+
+    syncMaximized();
+    tauriApi
+      .onWindowResized(() => {
+        syncMaximized();
+      })
+      .then((fn) => {
+        if (!active) fn();
+        else unlistenResize = fn;
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      unlistenResize?.();
+    };
+  }, []);
+
+  const handleToggleMaximize = useCallback(async () => {
+    try {
+      const next = await tauriApi.toggleMaximizeWindow();
+      setWindowMaximized(next);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Apply light/dark/system theme
   useEffect(() => {
@@ -932,10 +973,32 @@ export const App: React.FC = () => {
           return true;
         }
         const oldKey = normalizePathKey(res.oldPath);
+        let reopenedCleanContent: string | null = null;
+        const matchedTab = tabsRef.current.find(
+          (t) => t.path && normalizePathKey(t.path) === oldKey
+        );
+        if (matchedTab && !matchedTab.dirty) {
+          try {
+            const fresh = await tauriApi.readTextFile(
+              res.newPath,
+              settingsRef.current.defaultNotesDir
+            );
+            reopenedCleanContent = fresh.content;
+          } catch {
+            reopenedCleanContent = null;
+          }
+        }
         setTabs((prev) =>
           prev.map((t) =>
             t.path && normalizePathKey(t.path) === oldKey
-              ? { ...t, path: res.newPath, title: res.newName }
+              ? {
+                  ...t,
+                  path: res.newPath,
+                  title: res.newName,
+                  ...(reopenedCleanContent !== null && !t.dirty
+                    ? { content: reopenedCleanContent, savedContent: reopenedCleanContent }
+                    : {}),
+                }
               : t
           )
         );
@@ -956,6 +1019,80 @@ export const App: React.FC = () => {
         return true;
       } catch (err) {
         pushToast(`移动笔记失败：${String(err)}`, "error");
+        return false;
+      }
+    },
+    [persistDraftsSoon, pushToast, refreshNotes]
+  );
+
+  const handleMoveFolder = useCallback(
+    async (sourceDir: string, targetParentDir: string): Promise<boolean> => {
+      try {
+        const res = await tauriApi.moveFolderToFolder(
+          settingsRef.current.defaultNotesDir,
+          sourceDir,
+          targetParentDir
+        );
+        if (normalizePathKey(res.oldPath) === normalizePathKey(res.newPath)) {
+          return true;
+        }
+        const oldKey = normalizePathKey(res.oldPath);
+
+        setTabs((prev) =>
+          prev.map((t) => {
+            let nextPath = t.path;
+            let nextTargetDir = t.targetDir;
+            if (t.path) {
+              const tKey = normalizePathKey(t.path);
+              if (tKey.startsWith(`${oldKey}\\`) || tKey.startsWith(`${oldKey}/`)) {
+                nextPath = res.newPath + t.path.slice(res.oldPath.length);
+                tauriApi.unwatchFile(t.path).catch(() => {});
+                tauriApi.watchFile(nextPath).catch(() => {});
+              }
+            }
+            if (t.targetDir) {
+              const dKey = normalizePathKey(t.targetDir);
+              if (
+                dKey === oldKey ||
+                dKey.startsWith(`${oldKey}\\`) ||
+                dKey.startsWith(`${oldKey}/`)
+              ) {
+                nextTargetDir = res.newPath + t.targetDir.slice(res.oldPath.length);
+              }
+            }
+            if (nextPath !== t.path || nextTargetDir !== t.targetDir) {
+              return { ...t, path: nextPath, targetDir: nextTargetDir };
+            }
+            return t;
+          })
+        );
+
+        const curPins = settingsRef.current.pinnedPaths || [];
+        let pinsChanged = false;
+        const nextPins = curPins.map((p) => {
+          const pKey = normalizePathKey(p);
+          if (pKey.startsWith(`${oldKey}\\`) || pKey.startsWith(`${oldKey}/`)) {
+            pinsChanged = true;
+            return res.newPath + p.slice(res.oldPath.length);
+          }
+          return p;
+        });
+        if (pinsChanged) {
+          const updated = { ...settingsRef.current, pinnedPaths: nextPins };
+          setSettings(updated);
+          settingsRef.current = updated;
+          tauriApi.saveSettings(updated).catch(() => {});
+        }
+
+        persistDraftsSoon();
+        await refreshNotes();
+        pushToast(
+          `已将文件夹「${res.newName}」移至「${res.parentRelative || "根目录（未分类）"}」`,
+          "success"
+        );
+        return true;
+      } catch (err) {
+        pushToast(`移动文件夹失败：${String(err)}`, "error");
         return false;
       }
     },
@@ -1746,12 +1883,14 @@ export const App: React.FC = () => {
     activeTab.format === "md" ? activeTab.viewMode : "edit";
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${windowMaximized ? "is-maximized" : ""}`}>
       <TitleBar
         tabs={tabs}
         activeTabId={activeTab.id}
         sidebarOpen={sidebarOpen}
         calendarEnabled={settings.calendarWidget.enabled}
+        maximized={windowMaximized}
+        onToggleMaximize={handleToggleMaximize}
         onToggleSidebar={handleToggleSidebar}
         onToggleCalendar={async () => {
           const next = await tauriApi.toggleCalendarWidget();
@@ -1792,6 +1931,7 @@ export const App: React.FC = () => {
             onCreateFolder={handleCreateFolder}
             onRenameItem={handleRenameItem}
             onMoveNote={handleMoveNote}
+            onMoveFolder={handleMoveFolder}
             onTogglePinNote={handleTogglePinNote}
             onOpenDailyNote={handleOpenDailyNote}
             onRefreshNotes={() => refreshNotes()}

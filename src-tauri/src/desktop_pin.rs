@@ -3,62 +3,19 @@ use tauri::WebviewWindow;
 #[cfg(target_os = "windows")]
 mod win {
     use std::ffi::c_void;
-    use std::ptr::null_mut;
 
     use tauri::WebviewWindow;
-    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows_sys::Win32::Foundation::HWND;
     use windows_sys::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, FindWindowExW, FindWindowW, GetWindowLongPtrW, SetWindowLongPtrW,
-        SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOPMOST,
-        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+        GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, GWL_EXSTYLE,
+        HWND_NOTOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WS_EX_APPWINDOW,
+        WS_EX_TOOLWINDOW,
     };
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
-
-    fn wide(s: &str) -> Vec<u16> {
-        s.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-
-    unsafe extern "system" fn enum_find_defview(hwnd: HWND, lparam: LPARAM) -> BOOL {
-        let defview_cls = wide("SHELLDLL_DefView");
-        let child = FindWindowExW(hwnd, null_mut(), defview_cls.as_ptr(), null_mut());
-        if !child.is_null() {
-            let out_ptr = lparam as *mut HWND;
-            if !out_ptr.is_null() {
-                *out_ptr = hwnd;
-            }
-            return 0; // stop enumeration
-        }
-        1
-    }
-
-    /// Finds the desktop shell host window (Progman or WorkerW owning SHELLDLL_DefView).
-    /// Setting GWLP_HWNDPARENT to this window keeps our widget interactive, behind apps,
-    /// and immune to Win+D ("Show Desktop") minimization on Windows 10 & Windows 11.
-    fn find_desktop_owner() -> HWND {
-        unsafe {
-            let progman_cls = wide("Progman");
-            let progman = FindWindowW(progman_cls.as_ptr(), null_mut());
-
-            let defview_cls = wide("SHELLDLL_DefView");
-            if !progman.is_null() {
-                let direct = FindWindowExW(progman, null_mut(), defview_cls.as_ptr(), null_mut());
-                if !direct.is_null() {
-                    return progman;
-                }
-            }
-
-            let mut found: HWND = null_mut();
-            EnumWindows(Some(enum_find_defview), (&mut found as *mut HWND) as LPARAM);
-            if !found.is_null() {
-                return found;
-            }
-            progman
-        }
-    }
 
     fn get_hwnd(window: &WebviewWindow) -> Option<HWND> {
         window.hwnd().ok().map(|h| h.0 as *mut c_void)
@@ -85,60 +42,17 @@ mod win {
         }
     }
 
-    pub fn apply_pin_mode(window: &WebviewWindow, pin_mode: &str) {
+    /// Keeps the desktop calendar widget at a consistent normal z-order layer:
+    /// no Progman/WorkerW reparenting, no forced topmost toggling, and no blur-jump sinking.
+    pub fn apply_standard_widget_layer(window: &WebviewWindow) {
         let Some(hwnd) = get_hwnd(window) else {
             return;
         };
         unsafe {
-            if pin_mode.eq_ignore_ascii_case("top") {
-                SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, 0);
-                SetWindowPos(
-                    hwnd,
-                    HWND_TOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-            } else {
-                SetWindowPos(
-                    hwnd,
-                    HWND_NOTOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-                let owner = find_desktop_owner();
-                if !owner.is_null() {
-                    SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, owner as isize);
-                }
-                SetWindowPos(
-                    hwnd,
-                    HWND_BOTTOM,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-            }
-        }
-    }
-
-    pub fn send_to_bottom_if_desktop_mode(window: &WebviewWindow, pin_mode: &str) {
-        if pin_mode.eq_ignore_ascii_case("top") {
-            return;
-        }
-        let Some(hwnd) = get_hwnd(window) else {
-            return;
-        };
-        unsafe {
+            SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, 0);
             SetWindowPos(
                 hwnd,
-                HWND_BOTTOM,
+                HWND_NOTOPMOST,
                 0,
                 0,
                 0,
@@ -149,13 +63,13 @@ mod win {
     }
 
     pub fn apply_frosted_glass(window: &WebviewWindow, dark: bool, opacity: f32) {
-        // Subtle Windows Acrylic backdrop blur; CSS handles precise tint/opacity layering
+        // Subtle Windows Acrylic backdrop blur aligned with Warm Japanese Paper / Velvet Obsidian
         let clamped = opacity.clamp(0.25, 1.0);
         let alpha = (clamped * 72.0).round() as u8;
         let color = if dark {
-            (18, 22, 30, alpha)
+            (24, 24, 28, alpha)
         } else {
-            (248, 250, 253, alpha)
+            (250, 247, 241, alpha)
         };
         let _ = window_vibrancy::apply_acrylic(window, Some(color));
     }
@@ -201,22 +115,11 @@ pub fn apply_tool_window_and_corners(window: &WebviewWindow) {
     let _ = window;
 }
 
-pub fn apply_pin_mode(window: &WebviewWindow, pin_mode: &str) {
+pub fn apply_standard_widget_layer(window: &WebviewWindow) {
     #[cfg(target_os = "windows")]
-    win::apply_pin_mode(window, pin_mode);
+    win::apply_standard_widget_layer(window);
     #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (window, pin_mode);
-    }
-}
-
-pub fn send_to_bottom_if_desktop_mode(window: &WebviewWindow, pin_mode: &str) {
-    #[cfg(target_os = "windows")]
-    win::send_to_bottom_if_desktop_mode(window, pin_mode);
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (window, pin_mode);
-    }
+    let _ = window;
 }
 
 pub fn apply_frosted_glass(window: &WebviewWindow, dark: bool, opacity: f32) {

@@ -6,8 +6,6 @@ import {
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
-  Pin,
-  PinOff,
   SlidersHorizontal,
   Unlock,
 } from "lucide-react";
@@ -65,6 +63,32 @@ export const CalendarApp: React.FC = () => {
   todayRef.current = todayStr;
   const noteSaveTimerRef = useRef<number | null>(null);
   const pendingNoteRef = useRef<{ date: string; content: string } | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const popoverBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // Close appearance popover when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (popoverRef.current?.contains(target)) return;
+      if (popoverBtnRef.current?.contains(target)) return;
+      setPopoverOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setPopoverOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [popoverOpen]);
 
   // Add preview background only when running outside Tauri for visual QA
   useEffect(() => {
@@ -333,6 +357,11 @@ export const CalendarApp: React.FC = () => {
     await refreshDay();
   };
 
+  const handleCycleTodoPriority = async (item: TodoItem, nextPriority: TodoPriority) => {
+    await tauriApi.updateTodo(notesDirRef.current, item.id, { priority: nextPriority });
+    await refreshDay();
+  };
+
   const handleCycleTodoRepeat = async (item: TodoItem, nextRepeat: TodoRepeat) => {
     await tauriApi.updateTodo(notesDirRef.current, item.id, { repeat: nextRepeat });
     await refreshDay();
@@ -419,6 +448,7 @@ export const CalendarApp: React.FC = () => {
             onAddTodo={handleAddTodo}
             onToggleTodo={handleToggleTodo}
             onEditTodoText={handleEditTodoText}
+            onCycleTodoPriority={handleCycleTodoPriority}
             onCycleTodoRepeat={handleCycleTodoRepeat}
             onDeleteTodo={handleDeleteTodo}
             onRolloverOverdue={handleRolloverOverdue}
@@ -485,23 +515,6 @@ export const CalendarApp: React.FC = () => {
               </button>
 
               <button
-                className={`cal-icon-btn ${widgetCfg.pinMode === "top" ? "active" : ""}`}
-                onClick={() =>
-                  patchWidgetSettings({
-                    pinMode: widgetCfg.pinMode === "top" ? "desktop" : "top",
-                  })
-                }
-                title={
-                  widgetCfg.pinMode === "top"
-                    ? "当前已置顶浮窗，点击切回贴桌面底层"
-                    : "当前贴桌面底层，点击临时置顶"
-                }
-                aria-label="切换置顶或贴桌面底层"
-              >
-                {widgetCfg.pinMode === "top" ? <Pin size={14} /> : <PinOff size={14} />}
-              </button>
-
-              <button
                 className={`cal-icon-btn ${widgetCfg.locked ? "active" : ""}`}
                 onClick={() => patchWidgetSettings({ locked: !widgetCfg.locked })}
                 title={widgetCfg.locked ? "位置已锁定，点击解锁拖动" : "锁定位置防止误拖"}
@@ -511,6 +524,7 @@ export const CalendarApp: React.FC = () => {
               </button>
 
               <button
+                ref={popoverBtnRef}
                 className={`cal-icon-btn ${popoverOpen ? "active" : ""}`}
                 onClick={() => setPopoverOpen((v) => !v)}
                 title="外观透明度与自启设置"
@@ -531,7 +545,7 @@ export const CalendarApp: React.FC = () => {
           </header>
 
           {popoverOpen && (
-            <div className="cal-popover" onClick={(e) => e.stopPropagation()}>
+            <div ref={popoverRef} className="cal-popover" onClick={(e) => e.stopPropagation()}>
               <div className="cal-pop-row">
                 <span className="cal-pop-label">
                   透明度 {Math.round(widgetCfg.opacity * 100)}%
@@ -680,7 +694,6 @@ export const CalendarApp: React.FC = () => {
                 </button>
               )}
             </div>
-            {widgetCfg.pinMode === "top" && <span>已置顶</span>}
           </footer>
         </main>
       </div>

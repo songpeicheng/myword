@@ -83,19 +83,23 @@ export const StatusBar: React.FC<StatusBarProps> = ({
 
   const renderSaveIndicator = () => {
     if (tab.saveState === "saving") {
-      return <span className="status-pill">保存中…</span>;
+      return (
+        <span className="status-pill status-save-pill">
+          <span className="status-save-text">保存中…</span>
+        </span>
+      );
     }
     if (tab.saveState === "error") {
       return (
-        <span className="status-pill" style={{ color: "var(--text-danger)" }}>
-          保存失败
+        <span className="status-pill status-save-pill" style={{ color: "var(--text-danger)" }}>
+          <span className="status-save-text">保存失败</span>
         </span>
       );
     }
     if (!tab.path) {
       return (
         <span
-          className="status-pill dirty"
+          className="status-pill status-save-pill dirty"
           title={
             targetFolderLabel
               ? `草稿已自动防丢保护，按 Ctrl+S 零弹窗快存至「${targetFolderLabel}」`
@@ -103,25 +107,31 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           }
         >
           <span className="status-dot" />
-          {targetFolderLabel ? `草稿 · 将存至 ${targetFolderLabel}/` : "草稿 · Ctrl+S 快存"}
+          <span className="status-save-text">
+            {targetFolderLabel ? `草稿 · 将存至 ${targetFolderLabel}/` : "草稿 · Ctrl+S 快存"}
+          </span>
         </span>
       );
     }
     if (tab.dirty) {
       return (
         <span
-          className="status-pill dirty"
+          className="status-pill status-save-pill dirty"
           title={tab.isInDefaultDir ? "即将自动保存" : "外部文件请按 Ctrl+S 保存"}
         >
           <span className="status-dot" />
-          {tab.isInDefaultDir ? "待自动保存" : "未保存 · Ctrl+S"}
+          <span className="status-save-text">
+            {tab.isInDefaultDir ? "待自动保存" : "未保存 · Ctrl+S"}
+          </span>
         </span>
       );
     }
     return (
-      <span className="status-pill saved" title={tab.path}>
+      <span className="status-pill status-save-pill saved" title={tab.path}>
         <Check size={12} />
-        {tab.isInDefaultDir ? "已自动保存" : "已保存"}
+        <span className="status-save-text">
+          {tab.isInDefaultDir ? "已自动保存" : "已保存"}
+        </span>
       </span>
     );
   };
@@ -151,25 +161,28 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 className={`view-switch-btn ${tab.viewMode === "edit" ? "active" : ""}`}
                 onClick={() => onChangeViewMode("edit")}
                 title="纯编辑模式 (Ctrl+E 切换)"
+                aria-label="纯编辑模式"
               >
                 <Pencil size={11} />
-                编辑
+                <span className="view-switch-label">编辑</span>
               </button>
               <button
                 className={`view-switch-btn ${tab.viewMode === "split" ? "active" : ""}`}
                 onClick={() => onChangeViewMode("split")}
                 title="左右分屏实时预览 (Ctrl+E 切换)"
+                aria-label="左右分屏实时预览"
               >
                 <Columns2 size={11} />
-                分屏
+                <span className="view-switch-label">分屏</span>
               </button>
               <button
                 className={`view-switch-btn ${tab.viewMode === "preview" ? "active" : ""}`}
                 onClick={() => onChangeViewMode("preview")}
                 title="纯阅读预览模式 (Ctrl+E 切换)"
+                aria-label="纯阅读预览模式"
               >
                 <Eye size={11} />
-                预览
+                <span className="view-switch-label">预览</span>
               </button>
             </div>
 
@@ -188,9 +201,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         )}
       </div>
 
-      <div className="status-group">
+      <div className="status-group status-group-right">
         <span
-          className="status-pill"
+          className="status-pill status-stats-pill"
           title={`共 ${stats.chars} 字符（不含空白 ${stats.nonSpaceChars}）· 第 ${tab.cursorLine} 行第 ${tab.cursorCol} 列`}
         >
           {stats.words} 字
@@ -199,7 +212,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         </span>
 
         <button
-          className="status-pill clickable"
+          className="status-pill clickable status-encoding-pill"
           onClick={onToggleEol}
           title={`编码 ${tab.encoding} · 点击切换换行符 (LF / CRLF)`}
         >

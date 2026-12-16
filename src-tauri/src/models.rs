@@ -93,6 +93,16 @@ pub struct MoveNoteResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct MoveFolderResult {
+    pub old_path: String,
+    pub new_path: String,
+    pub new_name: String,
+    pub relative_path: String,
+    pub parent_relative: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SearchMatch {
     pub path: String,
     pub name: String,

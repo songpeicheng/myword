@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FolderOpen, Power, Trash2, X } from "lucide-react";
 import type {
   AppSettings,
-  CalendarPinMode,
   CalendarWidgetSettings,
   DocFormat,
   ThemeMode,
@@ -30,6 +29,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   });
   const [saving, setSaving] = useState(false);
   const [cleaningAssets, setCleaningAssets] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [onClose]);
 
   const patchCalendar = (patch: Partial<CalendarWidgetSettings>) => {
     setDraft((prev) => ({
@@ -259,23 +270,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={() => patchCalendar({ autostart: !draft.calendarWidget.autostart })}
               aria-pressed={draft.calendarWidget.autostart}
             />
-          </div>
-
-          <div className="setting-row">
-            <div>
-              <div className="setting-label">桌面挂件层级</div>
-              <div className="setting-desc">贴桌面底层时 Win+D 也不会消失；需要对照时可切临时置顶</div>
-            </div>
-            <select
-              className="setting-select"
-              value={draft.calendarWidget.pinMode}
-              onChange={(e) =>
-                patchCalendar({ pinMode: e.target.value as CalendarPinMode })
-              }
-            >
-              <option value="desktop">贴桌面底层</option>
-              <option value="top">临时置顶浮窗</option>
-            </select>
           </div>
 
           <div className="setting-row">

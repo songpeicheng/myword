@@ -4,7 +4,6 @@ export type ThemeMode = "system" | "light" | "dark";
 export type SaveState = "idle" | "saving" | "saved" | "autosaved" | "dirty" | "error";
 export type TodoPriority = "normal" | "medium" | "high";
 export type TodoRepeat = "none" | "daily" | "weekdays" | "weekly";
-export type CalendarPinMode = "desktop" | "top";
 export type SidebarViewMode = "folders" | "dates";
 export type DateSortBasis = "modified" | "created";
 
@@ -101,6 +100,14 @@ export interface MoveNoteResult {
   relativeDir: string;
 }
 
+export interface MoveFolderResult {
+  oldPath: string;
+  newPath: string;
+  newName: string;
+  relativePath: string;
+  parentRelative: string;
+}
+
 export interface SearchMatch {
   path: string;
   name: string;
@@ -112,7 +119,8 @@ export interface SearchMatch {
 export interface CalendarWidgetSettings {
   enabled: boolean;
   autostart: boolean;
-  pinMode: CalendarPinMode;
+  /** @deprecated Kept optional for backward compatibility with legacy settings.json */
+  pinMode?: string;
   locked: boolean;
   pinnedDrawer: boolean;
   opacity: number;

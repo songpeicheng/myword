@@ -17,6 +17,7 @@ import type {
   FileReadResult,
   FolderEntry,
   MonthOverview,
+  MoveFolderResult,
   MoveNoteResult,
   NoteEntry,
   NoteSnapshotMeta,
@@ -38,7 +39,6 @@ export function isTauriRuntime(): boolean {
 export const DEFAULT_CALENDAR_WIDGET_SETTINGS: CalendarWidgetSettings = {
   enabled: true,
   autostart: false,
-  pinMode: "desktop",
   locked: false,
   pinnedDrawer: false,
   opacity: 0.78,
@@ -532,6 +532,78 @@ export const tauriApi = {
       defaultNotesDir,
       notePath,
       targetDir,
+    });
+  },
+
+  async moveFolderToFolder(
+    defaultNotesDir: string,
+    sourceDir: string,
+    targetParentDir: string
+  ): Promise<MoveFolderResult> {
+    if (!isTauriRuntime()) {
+      const ws = loadMockWorkspace();
+      const folder = ws.folders.find((f) => f.path === sourceDir);
+      if (!folder) throw new Error("要移动的文件夹不存在");
+      const targetParentRel =
+        targetParentDir === defaultNotesDir
+          ? ""
+          : targetParentDir
+              .replace(defaultNotesDir, "")
+              .replace(/^[/\\]+/, "")
+              .replace(/\\/g, "/");
+      const oldRel = folder.relativePath;
+      const newRel = targetParentRel ? `${targetParentRel}/${folder.name}` : folder.name;
+      if (newRel.toLowerCase() === oldRel.toLowerCase()) {
+        return {
+          oldPath: sourceDir,
+          newPath: sourceDir,
+          newName: folder.name,
+          relativePath: oldRel,
+          parentRelative: folder.parentRelative,
+        };
+      }
+      if (
+        targetParentRel.toLowerCase() === oldRel.toLowerCase() ||
+        targetParentRel.toLowerCase().startsWith(`${oldRel.toLowerCase()}/`)
+      ) {
+        throw new Error("不能将文件夹移动到自身或其子文件夹内部");
+      }
+      if (ws.folders.some((f) => f.relativePath.toLowerCase() === newRel.toLowerCase())) {
+        throw new Error(`目标目录下已存在同名文件夹「${folder.name}」`);
+      }
+      const newPath = `${targetParentDir}/${folder.name}`;
+      for (const f of ws.folders) {
+        if (f.relativePath === oldRel || f.relativePath.startsWith(`${oldRel}/`)) {
+          f.relativePath = newRel + f.relativePath.slice(oldRel.length);
+          f.path = newPath + f.path.slice(sourceDir.length);
+          const parts = f.relativePath.split("/");
+          f.parentRelative = parts.slice(0, -1).join("/");
+        }
+      }
+      const nextFiles: MockWorkspace["files"] = {};
+      for (const [k, file] of Object.entries(ws.files)) {
+        if (file.relativeDir === oldRel || file.relativeDir.startsWith(`${oldRel}/`)) {
+          const nextRelDir = newRel + file.relativeDir.slice(oldRel.length);
+          const nextFilePath = newPath + file.path.slice(sourceDir.length);
+          nextFiles[nextFilePath] = { ...file, path: nextFilePath, relativeDir: nextRelDir };
+        } else {
+          nextFiles[k] = file;
+        }
+      }
+      ws.files = nextFiles;
+      saveMockWorkspace(ws);
+      return {
+        oldPath: sourceDir,
+        newPath,
+        newName: folder.name,
+        relativePath: newRel,
+        parentRelative: targetParentRel,
+      };
+    }
+    return invoke<MoveFolderResult>("move_folder_to_folder", {
+      defaultNotesDir,
+      sourceDir,
+      targetParentDir,
     });
   },
 
@@ -1060,6 +1132,11 @@ export const tauriApi = {
   async isWindowMaximized(): Promise<boolean> {
     if (!isTauriRuntime()) return false;
     return getCurrentWindow().isMaximized();
+  },
+
+  async onWindowResized(cb: () => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return () => {};
+    return getCurrentWindow().onResized(() => cb());
   },
 
   async closeWindow(): Promise<void> {
