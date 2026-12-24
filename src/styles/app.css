@@ -1109,6 +1109,14 @@
   line-height: 1.84;
 }
 
+.editor-pane.centered .cm-scroller {
+  padding: 0 52px;
+}
+
+.editor-pane.split-left .cm-scroller {
+  padding: 0 34px;
+}
+
 .editor-pane .cm-content {
   width: 100%;
   min-width: 0;
@@ -1116,14 +1124,16 @@
   caret-color: var(--accent);
 }
 
+/* Keep horizontal padding on .cm-scroller (zero horizontal padding on .cm-content)
+   so CodeMirror 6's drawSelection() rectangles align 1:1 with .cm-line bounds. */
 .editor-pane.centered .cm-content {
-  max-width: 780px;
+  max-width: 676px;
   margin: 0 auto;
-  padding: 40px 52px 160px;
+  padding: 40px 0 160px;
 }
 
 .editor-pane.split-left .cm-content {
-  padding: 32px 34px 160px;
+  padding: 32px 0 160px;
 }
 
 .editor-pane .cm-line {
@@ -1139,7 +1149,7 @@
 }
 
 .editor-pane .cm-activeLine {
-  background: rgba(140, 128, 110, 0.055);
+  background: var(--bg-editor-active-line);
   border-radius: 5px;
 }
 
@@ -1153,9 +1163,18 @@
   border-left-width: 2px;
 }
 
-.editor-pane .cm-selectionBackground,
-.editor-pane ::selection {
-  background: var(--accent-soft) !important;
+.editor-pane .cm-selectionLayer .cm-selectionBackground {
+  background: var(--selection-bg-unfocused) !important;
+}
+
+.editor-pane .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--selection-bg) !important;
+}
+
+.editor-pane .cm-live-table-wrap ::selection,
+.preview-pane ::selection,
+.history-preview-code::selection {
+  background: var(--selection-bg);
 }
 
 /* Styled CodeMirror Search / Replace Panel */
@@ -1257,6 +1276,7 @@
   overflow-y: auto;
   background: var(--bg-canvas);
   user-select: text;
+  outline: none;
 }
 
 .preview-inner {
@@ -1469,7 +1489,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(24, 21, 18, 0.36);
+  background: rgba(15, 23, 42, 0.32);
   backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
@@ -1855,7 +1875,7 @@ body.myword-resizing {
 
 .editor-pane .cm-line.cm-live-quote-line {
   border-left: 3px solid var(--accent);
-  background: var(--bg-subtle);
+  background: var(--bg-editor-quote);
   padding: 5px 14px;
   margin: 4px 0;
   border-radius: 0 7px 7px 0;
@@ -1886,7 +1906,7 @@ body.myword-resizing {
   font-family: var(--font-mono);
   font-size: 0.87em;
   color: var(--text-accent);
-  background: var(--bg-subtle);
+  background: var(--bg-editor-inline-code);
   border: 1px solid var(--border-subtle);
   border-radius: 5px;
   padding: 1px 5px;
@@ -1941,7 +1961,7 @@ body.myword-resizing {
 .editor-pane .cm-line.cm-live-codeblock-line {
   font-family: var(--font-mono);
   font-size: 0.88em;
-  background: var(--bg-subtle);
+  background: var(--bg-editor-code);
   padding: 1px 14px;
   color: var(--text-primary);
 }
@@ -1950,9 +1970,18 @@ body.myword-resizing {
   font-family: var(--font-mono);
   font-size: 0.78em;
   color: var(--text-muted);
-  background: var(--bg-subtle);
+  background: var(--bg-editor-code);
   padding: 2px 14px;
-  opacity: 0.72;
+}
+
+.editor-pane .cm-line.cm-live-codefence-open {
+  border-radius: 8px 8px 0 0;
+  padding-top: 6px;
+}
+
+.editor-pane .cm-line.cm-live-codefence-close {
+  border-radius: 0 0 8px 8px;
+  padding-bottom: 6px;
 }
 
 .editor-pane .cm-live-table-wrap {
@@ -1962,6 +1991,7 @@ body.myword-resizing {
   border-radius: 9px;
   background: var(--bg-elevated);
   cursor: text;
+  user-select: text;
 }
 
 .editor-pane .cm-live-table {
@@ -2303,7 +2333,7 @@ body.myword-resizing {
 .qs-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(24, 21, 18, 0.28);
+  background: rgba(15, 23, 42, 0.26);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-start;
@@ -2544,6 +2574,7 @@ body.myword-resizing {
   overflow: auto;
   padding: 16px 18px;
   background: var(--bg-canvas);
+  user-select: text;
 }
 
 .history-preview-code {
@@ -2554,6 +2585,7 @@ body.myword-resizing {
   font-size: 12.5px;
   line-height: 1.65;
   color: var(--text-primary);
+  user-select: text;
 }
 
 .history-empty {
@@ -2580,7 +2612,7 @@ body.myword-resizing {
     height: auto !important;
     overflow: visible !important;
     background: #ffffff !important;
-    color: #1f1e1c !important;
+    color: #1d2129 !important;
   }
 
   #root {
@@ -2596,7 +2628,7 @@ body.myword-resizing {
   .myword-print-root .markdown-body {
     max-width: none !important;
     font-size: 14px !important;
-    color: #1f1e1c !important;
+    color: #1d2129 !important;
   }
 
   .myword-print-root .md-code-copy {

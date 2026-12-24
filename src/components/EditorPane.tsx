@@ -34,6 +34,7 @@ import {
 import { curatedCodeLanguages } from "../editor/codeLanguages";
 import { createWikiLinkAutocomplete } from "../editor/wikiLinkCompletion";
 import { getParentDirectory, joinLocalPath, normalizePathKey } from "../utils/textStats";
+import { copyPlainText, extractSelectedEditorText } from "../utils/clipboard";
 import { tauriApi } from "../services/tauriApi";
 import type { DocFormat, NoteEntry } from "../types";
 
@@ -99,7 +100,7 @@ const editorialHighlight = HighlightStyle.define([
     fontFamily: "var(--font-mono)",
     fontSize: "0.88em",
     color: "var(--text-accent)",
-    backgroundColor: "var(--bg-subtle)",
+    backgroundColor: "var(--bg-editor-inline-code)",
     borderRadius: "4px",
     padding: "1px 4px",
   },
@@ -197,6 +198,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
     const activeTabIdRef = useRef(tabId);
     const activeDocPathRef = useRef(docPath);
     const latestDocRef = useRef(content);
+    const copySeqRef = useRef(0);
 
     const resolveImageSrc = useCallback((rawSrc: string): string => {
       const trimmed = rawSrc.trim();
@@ -248,7 +250,51 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         ln: boolean,
         initialCursor = 0
       ): EditorState => {
-        const pasteHandler = EditorView.domEventHandlers({
+        const clipboardHandlers = EditorView.domEventHandlers({
+          copy(event, view) {
+            copySeqRef.current += 1;
+            const targetEl = event.target instanceof HTMLElement ? event.target : null;
+            if (targetEl?.closest(".cm-live-table-wrap")) {
+              const domText = window.getSelection()?.toString() ?? "";
+              if (domText) return false;
+            }
+            const selectedText = extractSelectedEditorText(view.state);
+            if (!selectedText) return false;
+
+            if (event.clipboardData) {
+              event.clipboardData.clearData();
+              event.clipboardData.setData("text/plain", selectedText);
+              event.preventDefault();
+              return true;
+            }
+            event.preventDefault();
+            void copyPlainText(selectedText);
+            return true;
+          },
+          cut(event, view) {
+            if (view.state.readOnly) return false;
+            const targetEl = event.target instanceof HTMLElement ? event.target : null;
+            if (targetEl?.closest(".cm-live-table-wrap")) return false;
+
+            const nonEmptyRanges = view.state.selection.ranges.filter((r) => !r.empty);
+            if (nonEmptyRanges.length === 0) return false;
+
+            const selectedText = extractSelectedEditorText(view.state);
+            if (!selectedText) return false;
+
+            if (event.clipboardData) {
+              event.clipboardData.clearData();
+              event.clipboardData.setData("text/plain", selectedText);
+              event.preventDefault();
+              view.dispatch({
+                changes: nonEmptyRanges.map((r) => ({ from: r.from, to: r.to })),
+                scrollIntoView: true,
+                userEvent: "delete.cut",
+              });
+              return true;
+            }
+            return false;
+          },
           paste(event, view) {
             const clipboard = event.clipboardData;
             if (!clipboard) return false;
@@ -333,7 +379,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
               })
             ),
             keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-            pasteHandler,
+            clipboardHandlers,
             EditorView.updateListener.of((update: ViewUpdate) => {
               if (update.docChanged) {
                 const nextDoc = update.state.doc.toString();
@@ -585,6 +631,45 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
       });
     }, [fontSize]);
 
+    const handleHostCopy = useCallback(() => {
+      copySeqRef.current += 1;
+    }, []);
+
+    const handleHostKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== "c") return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      // Never preventDefault — let WebView2 fire the synchronous `copy` event first.
+      // If WebView2 failed to fire `copy` (e.g. focus landed on .cm-scroller or DOM
+      // selection desynced after Live Preview decoration rebuild), copy reliably as fallback.
+      const seqBefore = copySeqRef.current;
+      window.setTimeout(() => {
+        if (copySeqRef.current !== seqBefore) return;
+        const host = hostRef.current;
+        const domSel = window.getSelection();
+        const domText =
+          host && domSel && domSel.rangeCount > 0 && host.contains(domSel.anchorNode)
+            ? domSel.toString()
+            : "";
+        if (domText) {
+          void copyPlainText(domText);
+          return;
+        }
+        const view = viewRef.current;
+        if (!view) return;
+        const cmText = extractSelectedEditorText(view.state);
+        if (cmText) {
+          void copyPlainText(cmText);
+        }
+      }, 0);
+    }, []);
+
     const className = [
       "editor-pane",
       centered ? "centered" : "",
@@ -593,7 +678,14 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
       .filter(Boolean)
       .join(" ");
 
-    return <div ref={hostRef} className={className} />;
+    return (
+      <div
+        ref={hostRef}
+        className={className}
+        onCopy={handleHostCopy}
+        onKeyDown={handleHostKeyDown}
+      />
+    );
   }
 );
 

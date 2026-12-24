@@ -9,6 +9,7 @@ import {
 } from "@codemirror/view";
 import { tauriApi } from "../services/tauriApi";
 import { isDarkDocumentTheme, renderMermaidSvg } from "../services/mermaidRenderer";
+import { shouldEnterTableEditOnClick } from "../utils/clipboard";
 import { parseWikiLinkInner } from "../utils/wikiLinks";
 
 export interface LivePreviewOptions {
@@ -104,6 +105,9 @@ class HorizontalRuleWidget extends WidgetType {
   eq(): boolean {
     return true;
   }
+  ignoreEvent(): boolean {
+    return false;
+  }
 }
 
 class BulletWidget extends WidgetType {
@@ -115,6 +119,9 @@ class BulletWidget extends WidgetType {
   }
   eq(): boolean {
     return true;
+  }
+  ignoreEvent(): boolean {
+    return false;
   }
 }
 
@@ -139,6 +146,7 @@ class CheckboxWidget extends WidgetType {
     input.checked = this.checked;
     input.setAttribute("aria-label", this.checked ? "已完成待办" : "未完成待办");
     input.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       const targetPos = this.bracketPos;
@@ -210,6 +218,7 @@ class LiveImageWidget extends WidgetType {
     }
 
     wrap.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       const target = Math.min(this.fromPos, view.state.doc.length);
@@ -262,6 +271,7 @@ class LiveMermaidWidget extends WidgetType {
     });
 
     wrap.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
       alive = false;
       e.preventDefault();
       e.stopPropagation();
@@ -299,7 +309,7 @@ class LiveTableWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const wrap = document.createElement("div");
     wrap.className = "cm-live-table-wrap";
-    wrap.title = "点击切换到表格源码编辑";
+    wrap.title = "点击切换到表格源码编辑，拖选可直接复制单元格内容";
 
     const table = document.createElement("table");
     table.className = "cm-live-table";
@@ -330,7 +340,33 @@ class LiveTableWidget extends WidgetType {
     table.appendChild(tbody);
     wrap.appendChild(table);
 
+    let downX = 0;
+    let downY = 0;
+    let leftDown = false;
+
     wrap.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) {
+        leftDown = false;
+        return;
+      }
+      leftDown = true;
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
+    wrap.addEventListener("click", (e) => {
+      if (!leftDown || e.button !== 0) return;
+      leftDown = false;
+      const domSel = window.getSelection();
+      const selectedText =
+        domSel &&
+        domSel.rangeCount > 0 &&
+        wrap.contains(domSel.anchorNode)
+          ? domSel.toString()
+          : "";
+      if (!shouldEnterTableEditOnClick(downX, downY, e.clientX, e.clientY, selectedText)) {
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       const target = Math.min(this.fromPos, view.state.doc.length);
@@ -603,20 +639,40 @@ function getActiveLines(view: EditorView): Set<number> {
   return active;
 }
 
-function computeFenceLines(doc: Text, upToLine: number): Set<number> {
-  const fenced = new Set<number>();
-  let inFence = false;
+export type FenceLineKind = "open" | "body" | "close";
+
+export function computeFenceLineKinds(
+  doc: Text,
+  upToLine = doc.lines
+): Map<number, FenceLineKind> {
+  const kinds = new Map<number, FenceLineKind>();
+  let openChar: string | null = null;
+  let openLen = 0;
   const maxLine = Math.min(doc.lines, upToLine);
+
   for (let ln = 1; ln <= maxLine; ln++) {
     const trimmed = doc.line(ln).text.trim();
-    if (/^```|^~~~/.test(trimmed)) {
-      fenced.add(ln);
-      inFence = !inFence;
-    } else if (inFence) {
-      fenced.add(ln);
+    if (!openChar) {
+      const start = /^(```+|~~~+)/.exec(trimmed);
+      if (start) {
+        openChar = start[1][0];
+        openLen = start[1].length;
+        kinds.set(ln, "open");
+      }
+    } else {
+      const closeMatch =
+        trimmed.startsWith(openChar.repeat(openLen)) &&
+        trimmed.replace(new RegExp(`^\\${openChar}+`), "").trim() === "";
+      if (closeMatch) {
+        kinds.set(ln, "close");
+        openChar = null;
+        openLen = 0;
+      } else {
+        kinds.set(ln, "body");
+      }
     }
   }
-  return fenced;
+  return kinds;
 }
 
 function addInlineDecorations(
@@ -790,7 +846,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     const endLn = doc.lineAt(r.to).number;
     if (endLn > maxVisibleLine) maxVisibleLine = endLn;
   }
-  const fenceLines = computeFenceLines(doc, maxVisibleLine);
+  const fenceKinds = computeFenceLineKinds(doc, maxVisibleLine);
   const visited = new Set<number>();
 
   for (const r of view.visibleRanges) {
@@ -809,14 +865,15 @@ function buildLineDecorations(view: EditorView): DecorationSet {
       const isActive = activeLines.has(ln);
 
       // Fenced code blocks
-      if (fenceLines.has(ln)) {
-        const trimmed = text.trim();
-        const isDelimiter = /^```|^~~~/.test(trimmed);
-        decos.push(
-          Decoration.line({
-            class: isDelimiter ? "cm-live-codefence-delim" : "cm-live-codeblock-line",
-          }).range(line.from)
-        );
+      const fenceKind = fenceKinds.get(ln);
+      if (fenceKind) {
+        const cls =
+          fenceKind === "open"
+            ? "cm-live-codefence-delim cm-live-codefence-open"
+            : fenceKind === "close"
+              ? "cm-live-codefence-delim cm-live-codefence-close"
+              : "cm-live-codeblock-line";
+        decos.push(Decoration.line({ class: cls }).range(line.from));
         ln++;
         continue;
       }

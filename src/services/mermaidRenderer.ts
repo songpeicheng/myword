@@ -54,11 +54,11 @@ export async function renderMermaidSvg(
               lineColor: "#8f8a81",
             }
           : {
-              background: "#fcfbf8",
+              background: "#ffffff",
               primaryColor: "#eff3fb",
-              primaryTextColor: "#22211e",
-              primaryBorderColor: "#8ba6df",
-              lineColor: "#75726b",
+              primaryTextColor: "#1d2129",
+              primaryBorderColor: "#7a97e2",
+              lineColor: "#86909c",
             },
       });
       initializedTheme = themeKey;

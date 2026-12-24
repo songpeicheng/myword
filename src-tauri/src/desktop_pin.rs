@@ -1,5 +1,17 @@
 use tauri::WebviewWindow;
 
+/// Computes the Windows Acrylic RGBA tint aligned with Porcelain White (light)
+/// and Velvet Obsidian (dark).
+pub(crate) fn compute_acrylic_color(dark: bool, opacity: f32) -> (u8, u8, u8, u8) {
+    let clamped = opacity.clamp(0.25, 1.0);
+    let alpha = (clamped * 72.0).round() as u8;
+    if dark {
+        (24, 24, 28, alpha)
+    } else {
+        (248, 250, 253, alpha)
+    }
+}
+
 #[cfg(target_os = "windows")]
 mod win {
     use std::ffi::c_void;
@@ -63,14 +75,8 @@ mod win {
     }
 
     pub fn apply_frosted_glass(window: &WebviewWindow, dark: bool, opacity: f32) {
-        // Subtle Windows Acrylic backdrop blur aligned with Warm Japanese Paper / Velvet Obsidian
-        let clamped = opacity.clamp(0.25, 1.0);
-        let alpha = (clamped * 72.0).round() as u8;
-        let color = if dark {
-            (24, 24, 28, alpha)
-        } else {
-            (250, 247, 241, alpha)
-        };
+        // Subtle Windows Acrylic backdrop blur aligned with Porcelain White / Velvet Obsidian
+        let color = super::compute_acrylic_color(dark, opacity);
         let _ = window_vibrancy::apply_acrylic(window, Some(color));
     }
 
@@ -152,5 +158,23 @@ pub fn is_autostart_enabled() -> bool {
     #[cfg(not(target_os = "windows"))]
     {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::compute_acrylic_color;
+
+    #[test]
+    fn porcelain_white_light_acrylic_tint() {
+        assert_eq!(compute_acrylic_color(false, 0.78), (248, 250, 253, 56));
+        assert_eq!(compute_acrylic_color(false, 1.0), (248, 250, 253, 72));
+        assert_eq!(compute_acrylic_color(false, 0.1), (248, 250, 253, 18));
+    }
+
+    #[test]
+    fn velvet_obsidian_dark_acrylic_tint_unchanged() {
+        assert_eq!(compute_acrylic_color(true, 0.78), (24, 24, 28, 56));
+        assert_eq!(compute_acrylic_color(true, 1.0), (24, 24, 28, 72));
     }
 }

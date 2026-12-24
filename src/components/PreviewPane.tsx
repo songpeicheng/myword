@@ -8,6 +8,7 @@ import React, {
 import { renderMarkdownHtml } from "../services/markdown";
 import { isDarkDocumentTheme, renderMermaidSvg } from "../services/mermaidRenderer";
 import { tauriApi } from "../services/tauriApi";
+import { copyPlainText } from "../utils/clipboard";
 
 export interface PreviewPaneHandle {
   scrollToLine: (lineNumber: number) => void;
@@ -43,6 +44,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
   ) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const syncingRef = useRef(false);
+    const copySeqRef = useRef(0);
 
     const html = useMemo(
       () =>
@@ -111,12 +113,16 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
         const block = target.closest(".md-code-block");
         const codeEl = block?.querySelector("pre code");
         const text = codeEl?.textContent || "";
-        if (text && navigator.clipboard) {
-          navigator.clipboard.writeText(text).catch(() => {});
-          target.textContent = "已复制";
-          window.setTimeout(() => {
-            target.textContent = "复制";
-          }, 1400);
+        if (text) {
+          void copyPlainText(text).then((ok) => {
+            if (!target.isConnected) return;
+            target.textContent = ok ? "已复制" : "复制失败";
+            window.setTimeout(() => {
+              if (target.isConnected) {
+                target.textContent = "复制";
+              }
+            }, 1400);
+          });
         }
         return;
       }
@@ -168,12 +174,36 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
       }
     };
 
+    const handleCopy = () => {
+      copySeqRef.current += 1;
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== "c") return;
+
+      const seqBefore = copySeqRef.current;
+      window.setTimeout(() => {
+        if (copySeqRef.current !== seqBefore) return;
+        const root = containerRef.current;
+        const sel = window.getSelection();
+        if (!root || !sel || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) return;
+        const text = sel.toString();
+        if (text) {
+          void copyPlainText(text);
+        }
+      }, 0);
+    };
+
     return (
       <div
         ref={containerRef}
         className={`preview-pane ${centered ? "centered" : ""}`}
+        tabIndex={-1}
         onScroll={handleScroll}
         onClick={handleClick}
+        onCopy={handleCopy}
+        onKeyDown={handleKeyDown}
       >
         <div className="preview-inner">
           {content.trim().length === 0 ? (

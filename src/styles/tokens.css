@@ -1,49 +1,57 @@
 :root,
 [data-theme="light"] {
-  /* Warm Japanese Paper / Craft Ivory Palette */
-  --bg-chrome: #f3f1ec;
-  --bg-sidebar: #f7f5f0;
-  --bg-canvas: #fdfcfa;
+  /* Porcelain White Palette (清透瓷白) */
+  --bg-chrome: #f6f7f9;
+  --bg-sidebar: #f6f7f9;
+  --bg-canvas: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-hover: rgba(44, 38, 30, 0.055);
-  --bg-active: rgba(66, 92, 199, 0.09);
-  --bg-subtle: #f2efe8;
-  --bg-code: #f5f2eb;
-  --bg-code-header: #ece8df;
-  --bg-banner: #fef8e7;
-  --border-banner: #f3dc9b;
+  --bg-hover: #edf0f4;
+  --bg-active: #e6ebf3;
+  --bg-subtle: #f4f6f9;
+  --bg-code: #f7f8fa;
+  --bg-code-header: #eff2f6;
+  --bg-banner: #fff9eb;
+  --border-banner: #f0d799;
   --text-banner: #8a5a14;
 
-  --text-primary: #22201d;
-  --text-secondary: #645f57;
-  --text-muted: #989287;
-  --text-accent: #3d59c2;
-  --text-success: #2a8564;
-  --text-danger: #c73e3a;
-  --text-dirty: #c87f28;
+  /* Translucent editor block surfaces so CodeMirror's .cm-selectionLayer shines cleanly through */
+  --bg-editor-code: rgba(28, 65, 125, 0.048);
+  --bg-editor-quote: rgba(28, 65, 125, 0.04);
+  --bg-editor-inline-code: rgba(28, 65, 125, 0.055);
+  --bg-editor-active-line: rgba(29, 33, 41, 0.036);
+  --selection-bg: rgba(59, 91, 219, 0.2);
+  --selection-bg-unfocused: rgba(59, 91, 219, 0.12);
 
-  --border-subtle: rgba(44, 38, 30, 0.075);
-  --border-strong: rgba(44, 38, 30, 0.14);
-  --accent: #425cc7;
-  --accent-hover: #354db0;
-  --accent-soft: rgba(66, 92, 199, 0.11);
+  --text-primary: #1d2129;
+  --text-secondary: #4e5969;
+  --text-muted: #86909c;
+  --text-accent: #3b5bdb;
+  --text-success: #238663;
+  --text-danger: #cf3d3a;
+  --text-dirty: #c97a1d;
 
-  --shadow-tab: 0 1px 3px rgba(34, 30, 24, 0.08), 0 0 0 1px rgba(44, 38, 30, 0.06);
-  --shadow-sm: 0 1px 3px rgba(34, 30, 24, 0.05);
-  --shadow-md: 0 10px 30px rgba(34, 30, 24, 0.1);
-  --shadow-lg: 0 22px 54px rgba(34, 30, 24, 0.16);
+  --border-subtle: #e5e8ee;
+  --border-strong: #d6dbe4;
+  --accent: #3b5bdb;
+  --accent-hover: #324ec2;
+  --accent-soft: rgba(59, 91, 219, 0.12);
+
+  --shadow-tab: 0 1px 3px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.09);
+  --shadow-lg: 0 22px 54px rgba(15, 23, 42, 0.14);
 
   --font-sans: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", -apple-system, sans-serif;
   --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", "Microsoft YaHei UI", monospace;
 
-  /* Harmonious Warm Editorial Syntax Palette (Light) */
-  --hljs-keyword: #9c425f;
-  --hljs-string: #2c6e58;
-  --hljs-number: #b35c2e;
-  --hljs-title: #425cc7;
-  --hljs-comment: #8e887e;
-  --hljs-attr: #5a63a8;
-  --hljs-built-in: #9f6028;
+  /* Crisp Porcelain Editorial Syntax Palette (Light) */
+  --hljs-keyword: #9e3860;
+  --hljs-string: #226f58;
+  --hljs-number: #b45526;
+  --hljs-title: #3b5bdb;
+  --hljs-comment: #86909c;
+  --hljs-attr: #545eb2;
+  --hljs-built-in: #9b5d22;
 }
 
 :root[data-theme="dark"],
@@ -61,6 +69,14 @@
   --bg-banner: rgba(217, 155, 58, 0.12);
   --border-banner: rgba(217, 155, 58, 0.28);
   --text-banner: #f2c879;
+
+  /* Translucent editor block surfaces so CodeMirror's .cm-selectionLayer shines cleanly through */
+  --bg-editor-code: rgba(255, 255, 255, 0.048);
+  --bg-editor-quote: rgba(255, 255, 255, 0.04);
+  --bg-editor-inline-code: rgba(255, 255, 255, 0.065);
+  --bg-editor-active-line: rgba(255, 255, 255, 0.038);
+  --selection-bg: rgba(108, 134, 238, 0.3);
+  --selection-bg-unfocused: rgba(108, 134, 238, 0.18);
 
   --text-primary: #eceae4;
   --text-secondary: #a19d94;
@@ -135,9 +151,9 @@ select {
 }
 
 *:hover::-webkit-scrollbar-thumb {
-  background: rgba(130, 124, 112, 0.24);
+  background: rgba(134, 144, 156, 0.28);
 }
 
 *:hover::-webkit-scrollbar-thumb:hover {
-  background: rgba(130, 124, 112, 0.44);
+  background: rgba(134, 144, 156, 0.48);
 }
