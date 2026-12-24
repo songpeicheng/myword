@@ -5,10 +5,8 @@ import {
   ChevronRight,
   ExternalLink,
   Feather,
-  FileCode2,
   FilePlus2,
   FileText,
-  Folder,
   FolderInput,
   FolderOpen,
   FolderPlus,
@@ -22,6 +20,14 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import {
+  AmberPinIcon,
+  DuotoneDailyIcon,
+  DuotoneFolderIcon,
+  ICON_STROKE,
+  ICON_STROKE_SM,
+  MarkdownDocIcon,
+} from "./AppIcons";
 import type {
   DateSortBasis,
   FolderEntry,
@@ -567,7 +573,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         title={formatNoteTooltip(note)}
       >
         <span className={`tree-note-icon ${note.format}`}>
-          {note.format === "md" ? <FileCode2 size={13} /> : <FileText size={13} />}
+          {note.format === "md" ? (
+            <MarkdownDocIcon size={13.5} />
+          ) : (
+            <FileText size={13.5} strokeWidth={ICON_STROKE} />
+          )}
         </span>
 
         {isRenaming ? (
@@ -597,7 +607,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="更多操作"
             aria-label="笔记更多操作"
           >
-            <MoreHorizontal size={13} />
+            <MoreHorizontal size={13.5} strokeWidth={ICON_STROKE} />
           </button>
         )}
       </div>
@@ -633,15 +643,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title={node.isDaily ? "桌面日历生成的每日笔记目录" : `${node.relativePath}\n${node.path}`}
         >
           <span className="tree-chevron">
-            {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            {isExpanded ? (
+              <ChevronDown size={13} strokeWidth={ICON_STROKE} />
+            ) : (
+              <ChevronRight size={13} strokeWidth={ICON_STROKE} />
+            )}
           </span>
           <span className={`tree-folder-icon ${node.isDaily ? "daily" : ""}`}>
             {node.isDaily ? (
-              <CalendarDays size={14} />
-            ) : isExpanded ? (
-              <FolderOpen size={14} />
+              <DuotoneDailyIcon size={14} />
             ) : (
-              <Folder size={14} />
+              <DuotoneFolderIcon size={14} open={isExpanded} />
             )}
           </span>
 
@@ -679,7 +691,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     title={`在「${node.name}」中新建笔记`}
                     aria-label="在文件夹内新建笔记"
                   >
-                    <FilePlus2 size={12} />
+                    <FilePlus2 size={12.5} strokeWidth={ICON_STROKE_SM} />
                   </button>
                 )}
                 <button
@@ -691,7 +703,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title="文件夹菜单"
                   aria-label="文件夹操作菜单"
                 >
-                  <MoreHorizontal size={12} />
+                  <MoreHorizontal size={12.5} strokeWidth={ICON_STROKE_SM} />
                 </button>
               </div>
             </>
@@ -705,7 +717,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="tree-inline-create"
                 style={{ paddingLeft: `${24 + depth * 14}px` }}
               >
-                <Folder size={13} style={{ color: "var(--text-accent)", flexShrink: 0 }} />
+                <span style={{ color: "var(--text-accent)", flexShrink: 0, display: "inline-flex" }}>
+                  <DuotoneFolderIcon size={13.5} />
+                </span>
                 <input
                   className="sidebar-inline-input"
                   value={newFolderName}
@@ -763,7 +777,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="新建快速笔记 (Ctrl+N)"
             aria-label="新建快速笔记"
           >
-            <FilePlus2 size={15} />
+            <FilePlus2 size={14} strokeWidth={ICON_STROKE} />
           </button>
           <button
             className="icon-btn"
@@ -771,7 +785,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="新建分类文件夹"
             aria-label="新建分类文件夹"
           >
-            <FolderPlus size={15} />
+            <FolderPlus size={14} strokeWidth={ICON_STROKE} />
           </button>
           <button
             className="icon-btn"
@@ -779,7 +793,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="在资源管理器中打开笔记目录"
             aria-label="打开笔记目录"
           >
-            <FolderOpen size={14} />
+            <FolderOpen size={14} strokeWidth={ICON_STROKE} />
           </button>
           <button
             className="icon-btn"
@@ -787,14 +801,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="刷新目录"
             aria-label="刷新目录"
           >
-            <RefreshCw size={14} />
+            <RefreshCw size={14} strokeWidth={ICON_STROKE} />
           </button>
         </div>
       </div>
 
       <div className="sidebar-search">
         <div className="search-input-wrap">
-          <Search size={13} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+          <Search
+            size={13.5}
+            strokeWidth={ICON_STROKE}
+            style={{ color: "var(--text-muted)", flexShrink: 0 }}
+          />
           <input
             ref={searchInputRef}
             type="text"
@@ -808,7 +826,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onSearchQueryChange("")}
               title="清除搜索"
             >
-              <X size={13} />
+              <X size={13} strokeWidth={ICON_STROKE} />
             </button>
           )}
         </div>
@@ -824,7 +842,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`sidebar-seg-btn ${viewMode === "folders" ? "active" : ""}`}
               onClick={() => setViewMode("folders")}
             >
-              <FolderTree size={12} />
+              <FolderTree size={12.5} strokeWidth={ICON_STROKE_SM} />
               文件夹
             </button>
             <button
@@ -834,7 +852,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`sidebar-seg-btn ${viewMode === "dates" ? "active" : ""}`}
               onClick={() => setViewMode("dates")}
             >
-              <CalendarDays size={12} />
+              <CalendarDays size={12.5} strokeWidth={ICON_STROKE_SM} />
               按日期
             </button>
           </div>
@@ -868,7 +886,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => setMiniCalOpen((v) => !v)}
             title="展开/收起迷你月历按日期筛选"
           >
-            <CalendarDays size={12} />
+            <CalendarDays size={12} strokeWidth={ICON_STROKE_SM} />
             {selectedFilterDate ? selectedFilterDate.slice(5) : "月历"}
           </button>
         </div>
@@ -894,8 +912,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="pinned-section-header"
               onClick={() => setPinsExpanded((v) => !v)}
             >
-              {pinsExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-              <Pin size={11} className="pinned-header-icon" />
+              {pinsExpanded ? (
+                <ChevronDown size={12} strokeWidth={ICON_STROKE_SM} />
+              ) : (
+                <ChevronRight size={12} strokeWidth={ICON_STROKE_SM} />
+              )}
+              <AmberPinIcon size={12} className="pinned-header-icon" />
               <span>置顶</span>
               <span className="date-group-count">{pinnedNotes.length}</span>
             </button>
@@ -930,7 +952,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     title={formatNoteTooltip(note)}
                   >
                     <span className={`tree-note-icon ${note.format}`}>
-                      {note.format === "md" ? <FileCode2 size={13} /> : <FileText size={13} />}
+                      {note.format === "md" ? <MarkdownDocIcon size={13.5} /> : <FileText size={13.5} strokeWidth={ICON_STROKE} />}
                     </span>
                     <span className="tree-note-title">{displayTitle}</span>
                     <button
@@ -942,7 +964,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       title="更多操作"
                       aria-label="笔记更多操作"
                     >
-                      <MoreHorizontal size={13} />
+                      <MoreHorizontal size={13.5} strokeWidth={ICON_STROKE} />
                     </button>
                   </div>
                 );
@@ -993,7 +1015,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           !hasAnyContent ? (
             <div className="sidebar-empty">
               <span className="sidebar-empty-badge">
-                <Feather size={18} />
+                <Feather size={18} strokeWidth={ICON_STROKE} />
               </span>
               <div>
                 暂无已保存笔记
@@ -1007,7 +1029,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="folder-tree-root">
               {creatingParentRel === "" && (
                 <div className="tree-inline-create" style={{ paddingLeft: 10 }}>
-                  <Folder size={13} style={{ color: "var(--text-accent)", flexShrink: 0 }} />
+                  <span style={{ color: "var(--text-accent)", flexShrink: 0, display: "inline-flex" }}>
+                    <DuotoneFolderIcon size={13.5} />
+                  </span>
                   <input
                     className="sidebar-inline-input"
                     value={newFolderName}
@@ -1054,7 +1078,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : notes.length === 0 ? (
           <div className="sidebar-empty">
             <span className="sidebar-empty-badge">
-              <CalendarDays size={18} />
+              <CalendarDays size={18} strokeWidth={ICON_STROKE} />
             </span>
             <div>
               暂无已保存笔记
@@ -1104,7 +1128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         title={formatNoteTooltip(note)}
                       >
                         <span className={`tree-note-icon ${note.format}`}>
-                          {note.format === "md" ? <FileCode2 size={13} /> : <FileText size={13} />}
+                          {note.format === "md" ? <MarkdownDocIcon size={13.5} /> : <FileText size={13.5} strokeWidth={ICON_STROKE} />}
                         </span>
                         <span className="tree-note-title">{displayTitle}</span>
                         <span className="date-note-time">{formatRelativeTime(ts)}</span>
@@ -1117,7 +1141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           title="更多操作"
                           aria-label="笔记更多操作"
                         >
-                          <MoreHorizontal size={13} />
+                          <MoreHorizontal size={13.5} strokeWidth={ICON_STROKE} />
                         </button>
                       </div>
                     );
@@ -1148,7 +1172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onNewNote(p);
                     }}
                   >
-                    <FilePlus2 size={13} />
+                    <FilePlus2 size={13.5} strokeWidth={ICON_STROKE} />
                     在此新建笔记
                   </button>
                   <button
@@ -1159,7 +1183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       startCreateFolder(rel);
                     }}
                   >
-                    <FolderPlus size={13} />
+                    <FolderPlus size={13.5} strokeWidth={ICON_STROKE} />
                     新建子文件夹
                   </button>
                   <button
@@ -1170,7 +1194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       startRename(f.path, f.name, true);
                     }}
                   >
-                    <Pencil size={13} />
+                    <Pencil size={13.5} strokeWidth={ICON_STROKE} />
                     重命名文件夹
                   </button>
                   <div className="ctx-sep" />
@@ -1184,7 +1208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onRevealPath(p);
                 }}
               >
-                <ExternalLink size={13} />
+                <ExternalLink size={13.5} strokeWidth={ICON_STROKE} />
                 在文件夹中显示
               </button>
               {!ctxMenu.folder.isDaily && (
@@ -1196,7 +1220,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onTrashItem(f.path, f.name, true);
                   }}
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={13.5} strokeWidth={ICON_STROKE} />
                   移入回收站
                 </button>
               )}
@@ -1211,7 +1235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onOpenNote(p, { keepExistingTabs: true });
                 }}
               >
-                <FilePlus2 size={13} />
+                <FilePlus2 size={13.5} strokeWidth={ICON_STROKE} />
                 在新标签中打开
               </button>
               <button
@@ -1224,12 +1248,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 {pinnedSet.has(normalizePathKey(ctxMenu.note.path)) ? (
                   <>
-                    <PinOff size={13} />
+                    <PinOff size={13.5} strokeWidth={ICON_STROKE} />
                     取消置顶
                   </>
                 ) : (
                   <>
-                    <Pin size={13} />
+                    <Pin size={13.5} strokeWidth={ICON_STROKE} />
                     置顶笔记
                   </>
                 )}
@@ -1242,7 +1266,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   startRename(n.path, n.name, false);
                 }}
               >
-                <Pencil size={13} />
+                <Pencil size={13.5} strokeWidth={ICON_STROKE} />
                 重命名笔记
               </button>
               <button
@@ -1255,7 +1279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )
                 }
               >
-                <FolderInput size={13} />
+                <FolderInput size={13.5} strokeWidth={ICON_STROKE} />
                 移动到文件夹…
               </button>
               {ctxMenu.showMoveList && (
@@ -1294,7 +1318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onRevealPath(p);
                 }}
               >
-                <ExternalLink size={13} />
+                <ExternalLink size={13.5} strokeWidth={ICON_STROKE} />
                 在文件夹中显示
               </button>
               <button
@@ -1305,7 +1329,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onTrashItem(n.path, n.name, false);
                 }}
               >
-                <Trash2 size={13} />
+                <Trash2 size={13.5} strokeWidth={ICON_STROKE} />
                 移入回收站
               </button>
             </>
@@ -1320,7 +1344,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           style={{ left: dragState.x + 14, top: dragState.y + 12 }}
         >
           {dragState.item.kind === "folder" && (
-            <Folder size={13} style={{ color: "var(--text-accent)", flexShrink: 0 }} />
+            <span style={{ color: "var(--text-accent)", flexShrink: 0, display: "inline-flex" }}>
+              <DuotoneFolderIcon size={13.5} />
+            </span>
           )}
           <span className="drag-ghost-title">
             {dragState.item.kind === "folder" ? dragState.item.name : dragState.item.title}

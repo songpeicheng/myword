@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle } from "lucide-react";
+import { ICON_STROKE } from "./AppIcons";
 
 interface ExternalChangeBannerProps {
   kind: "modified" | "removed";
@@ -15,7 +16,7 @@ export const ExternalChangeBanner: React.FC<ExternalChangeBannerProps> = ({
   return (
     <div className="external-banner" role="alert">
       <div className="external-banner-left">
-        <AlertTriangle size={15} />
+        <AlertTriangle size={15} strokeWidth={ICON_STROKE} />
         <span>
           {kind === "removed"
             ? "该文件已在磁盘上被其他程序移除或重命名，按 Ctrl+S 可重新写回保存。"

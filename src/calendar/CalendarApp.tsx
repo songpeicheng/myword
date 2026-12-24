@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Unlock,
 } from "lucide-react";
+import { ICON_STROKE } from "../components/AppIcons";
 import type {
   AppSettings,
   CalendarWidgetSettings,
@@ -473,7 +474,7 @@ export const CalendarApp: React.FC = () => {
                 title="上个月"
                 aria-label="上个月"
               >
-                <ChevronLeft size={15} />
+                <ChevronLeft size={14} strokeWidth={ICON_STROKE} />
               </button>
               <span className="cal-month-label">
                 {viewYear}年 {viewMonth}月
@@ -484,7 +485,7 @@ export const CalendarApp: React.FC = () => {
                 title="下个月"
                 aria-label="下个月"
               >
-                <ChevronRight size={15} />
+                <ChevronRight size={14} strokeWidth={ICON_STROKE} />
               </button>
               {showTodayJump && (
                 <button className="cal-today-chip" onClick={handleGoToday} title="回到今天">
@@ -508,9 +509,9 @@ export const CalendarApp: React.FC = () => {
                 aria-label="切换常驻展开面板"
               >
                 {widgetCfg.pinnedDrawer ? (
-                  <PanelLeftClose size={14} />
+                  <PanelLeftClose size={14} strokeWidth={ICON_STROKE} />
                 ) : (
-                  <PanelLeftOpen size={14} />
+                  <PanelLeftOpen size={14} strokeWidth={ICON_STROKE} />
                 )}
               </button>
 
@@ -520,7 +521,11 @@ export const CalendarApp: React.FC = () => {
                 title={widgetCfg.locked ? "位置已锁定，点击解锁拖动" : "锁定位置防止误拖"}
                 aria-label="锁定或解锁位置"
               >
-                {widgetCfg.locked ? <Lock size={13} /> : <Unlock size={13} />}
+                {widgetCfg.locked ? (
+                  <Lock size={14} strokeWidth={ICON_STROKE} />
+                ) : (
+                  <Unlock size={14} strokeWidth={ICON_STROKE} />
+                )}
               </button>
 
               <button
@@ -530,7 +535,7 @@ export const CalendarApp: React.FC = () => {
                 title="外观透明度与自启设置"
                 aria-label="外观与透明度设置"
               >
-                <SlidersHorizontal size={13} />
+                <SlidersHorizontal size={14} strokeWidth={ICON_STROKE} />
               </button>
 
               <button
@@ -539,7 +544,7 @@ export const CalendarApp: React.FC = () => {
                 title="打开 MyWord 主记事本"
                 aria-label="打开 MyWord 主记事本"
               >
-                <NotebookPen size={14} />
+                <NotebookPen size={14} strokeWidth={ICON_STROKE} />
               </button>
             </div>
           </header>

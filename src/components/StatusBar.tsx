@@ -14,6 +14,7 @@ import {
   Printer,
   SaveAll,
 } from "lucide-react";
+import { ICON_STROKE, ICON_STROKE_SM, MarkdownDocIcon } from "./AppIcons";
 import type { DocumentTab, ViewMode } from "../types";
 import { computeTextStats } from "../utils/textStats";
 
@@ -128,7 +129,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
     }
     return (
       <span className="status-pill status-save-pill saved" title={tab.path}>
-        <Check size={12} />
+        <Check size={12} strokeWidth={ICON_STROKE_SM} />
         <span className="status-save-text">
           {tab.isInDefaultDir ? "已自动保存" : "已保存"}
         </span>
@@ -150,7 +151,11 @@ export const StatusBar: React.FC<StatusBarProps> = ({
               : `当前目标格式 .${tab.format}，点击切换为 .${tab.format === "md" ? "txt" : "md"}`
           }
         >
-          <FileText size={11} />
+          {tab.format === "md" ? (
+            <MarkdownDocIcon size={12} />
+          ) : (
+            <FileText size={12} strokeWidth={ICON_STROKE_SM} />
+          )}
           {tab.format === "md" ? "MD" : "TXT"}
         </button>
 
@@ -163,7 +168,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 title="纯编辑模式 (Ctrl+E 切换)"
                 aria-label="纯编辑模式"
               >
-                <Pencil size={11} />
+                <Pencil size={12} strokeWidth={ICON_STROKE_SM} />
                 <span className="view-switch-label">编辑</span>
               </button>
               <button
@@ -172,7 +177,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 title="左右分屏实时预览 (Ctrl+E 切换)"
                 aria-label="左右分屏实时预览"
               >
-                <Columns2 size={11} />
+                <Columns2 size={12} strokeWidth={ICON_STROKE_SM} />
                 <span className="view-switch-label">分屏</span>
               </button>
               <button
@@ -181,7 +186,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 title="纯阅读预览模式 (Ctrl+E 切换)"
                 aria-label="纯阅读预览模式"
               >
-                <Eye size={11} />
+                <Eye size={12} strokeWidth={ICON_STROKE_SM} />
                 <span className="view-switch-label">预览</span>
               </button>
             </div>
@@ -191,7 +196,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
               onClick={onToggleToc}
               title="切换目录大纲与反向链接"
             >
-              <ListTree size={12} />
+              <ListTree size={12} strokeWidth={ICON_STROKE_SM} />
               大纲
               {backlinksCount > 0 && (
                 <span className="status-mini-badge">{backlinksCount}</span>
@@ -225,7 +230,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             onClick={onOpenHistory}
             title="查看或恢复本地历史快照 (.history/)"
           >
-            <Clock size={12} />
+            <Clock size={12} strokeWidth={ICON_STROKE_SM} />
             历史
           </button>
         )}
@@ -238,9 +243,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             aria-expanded={exportMenuOpen}
             title="导出、复制富文本或另存为"
           >
-            <FileDown size={12} />
+            <FileDown size={12} strokeWidth={ICON_STROKE_SM} />
             导出
-            <ChevronDown size={11} />
+            <ChevronDown size={12} strokeWidth={ICON_STROKE_SM} />
           </button>
 
           {exportMenuOpen && (
@@ -255,7 +260,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                       onCopyRichText();
                     }}
                   >
-                    <Copy size={13} />
+                    <Copy size={13.5} strokeWidth={ICON_STROKE} />
                     复制为富文本（微信/飞书/Word）
                   </button>
                   <button
@@ -266,7 +271,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                       onExportPdf();
                     }}
                   >
-                    <Printer size={13} />
+                    <Printer size={13.5} strokeWidth={ICON_STROKE} />
                     导出 PDF（打印排版）
                   </button>
                   <button
@@ -277,7 +282,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                       onExportHtml();
                     }}
                   >
-                    <FileCode2 size={13} />
+                    <FileCode2 size={13.5} strokeWidth={ICON_STROKE} />
                     导出独立 HTML
                   </button>
                   <button
@@ -288,7 +293,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                       onExportPlainText();
                     }}
                   >
-                    <FileText size={13} />
+                    <FileText size={13.5} strokeWidth={ICON_STROKE} />
                     导出纯文本 (.txt)
                   </button>
                   <div className="ctx-sep" />
@@ -302,7 +307,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                   onSaveAs();
                 }}
               >
-                <SaveAll size={13} />
+                <SaveAll size={13.5} strokeWidth={ICON_STROKE} />
                 另存为… (Ctrl+Shift+S)
               </button>
             </div>

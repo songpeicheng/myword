@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronRight, Link2, X } from "lucide-react";
+import { ICON_STROKE, ICON_STROKE_SM } from "./AppIcons";
 import type { BacklinkEntry, TocHeading } from "../types";
 
 interface TocPanelProps {
@@ -24,7 +25,7 @@ export const TocPanel: React.FC<TocPanelProps> = ({
       <div className="toc-header">
         <span>目录大纲</span>
         <button className="icon-btn" onClick={onClose} title="收起大纲">
-          <X size={14} />
+          <X size={14} strokeWidth={ICON_STROKE} />
         </button>
       </div>
       <div className="toc-list">
@@ -57,8 +58,12 @@ export const TocPanel: React.FC<TocPanelProps> = ({
           className="backlinks-toggle"
           onClick={() => setBacklinksOpen((v) => !v)}
         >
-          {backlinksOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          <Link2 size={12} />
+          {backlinksOpen ? (
+            <ChevronDown size={13} strokeWidth={ICON_STROKE} />
+          ) : (
+            <ChevronRight size={13} strokeWidth={ICON_STROKE} />
+          )}
+          <Link2 size={12} strokeWidth={ICON_STROKE_SM} />
           <span>反向链接</span>
           <span className="backlinks-count">{backlinks.length}</span>
         </button>

@@ -346,27 +346,36 @@ body.browser-preview-bg .cal-shell.expanded {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--cal-text-muted);
   cursor: pointer;
   flex-shrink: 0;
-  opacity: 0.45;
-  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+  opacity: 0.52;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
 }
 
 .daily-drawer:hover .drawer-ghost-btn,
 .drawer-ghost-btn:focus-visible {
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .drawer-ghost-btn:hover {
   opacity: 1 !important;
   background: var(--cal-hover);
   color: var(--cal-text);
+}
+
+.drawer-ghost-btn:active {
+  transform: scale(0.94);
+}
+
+.drawer-ghost-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 91, 219, 0.3);
 }
 
 .todo-list {
@@ -644,19 +653,28 @@ body.browser-preview-bg .cal-shell.expanded {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--cal-text-sub);
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease, box-shadow 0.14s ease;
 }
 
 .cal-icon-btn:hover {
   background: var(--cal-hover);
   color: var(--cal-text);
+}
+
+.cal-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.cal-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 91, 219, 0.3);
 }
 
 .cal-icon-btn.active {

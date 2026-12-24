@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, NotebookPen, X } from "lucide-react";
+import { ICON_STROKE, ICON_STROKE_SM } from "./AppIcons";
 import {
   buildMonthGrid,
   getTodayDateStr,
@@ -59,7 +60,7 @@ export const SidebarMiniCalendar: React.FC<SidebarMiniCalendarProps> = ({
             onClick={() => stepMonth(-1)}
             aria-label="上个月"
           >
-            <ChevronLeft size={13} />
+            <ChevronLeft size={13.5} strokeWidth={ICON_STROKE} />
           </button>
           <span className="mini-cal-title">
             {year}年 {month}月
@@ -70,7 +71,7 @@ export const SidebarMiniCalendar: React.FC<SidebarMiniCalendarProps> = ({
             onClick={() => stepMonth(1)}
             aria-label="下个月"
           >
-            <ChevronRight size={13} />
+            <ChevronRight size={13.5} strokeWidth={ICON_STROKE} />
           </button>
         </div>
 
@@ -138,7 +139,7 @@ export const SidebarMiniCalendar: React.FC<SidebarMiniCalendarProps> = ({
             onClick={() => onOpenDailyNote(selectedDate)}
             title="打开或创建该日每日笔记"
           >
-            <NotebookPen size={11} />
+            <NotebookPen size={12} strokeWidth={ICON_STROKE_SM} />
             {dailyNoteDates.has(selectedDate) ? "打开" : "写"} {selectedDate.slice(5)} 日记
           </button>
           <button
@@ -147,7 +148,7 @@ export const SidebarMiniCalendar: React.FC<SidebarMiniCalendarProps> = ({
             onClick={() => onSelectDate(null)}
             title="清除日期筛选"
           >
-            <X size={11} />
+            <X size={12} strokeWidth={ICON_STROKE_SM} />
             清除
           </button>
         </div>

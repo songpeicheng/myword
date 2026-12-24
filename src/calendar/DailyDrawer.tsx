@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ExternalLink, Plus, Repeat, Trash2, X } from "lucide-react";
+import { ICON_STROKE, ICON_STROKE_SM } from "../components/AppIcons";
 import type { TodoItem, TodoPriority, TodoRepeat } from "../types";
 import { getSelectedDateMeta } from "../services/lunarCalendar";
 
@@ -124,7 +125,7 @@ export const DailyDrawer: React.FC<DailyDrawerProps> = ({
               title="收起"
               aria-label="收起面板"
             >
-              <X size={13} />
+              <X size={13.5} strokeWidth={ICON_STROKE} />
             </button>
           )}
         </div>
@@ -143,7 +144,7 @@ export const DailyDrawer: React.FC<DailyDrawerProps> = ({
       <div className="drawer-todos-section">
         <div className="drawer-top-row">
           <form className="todo-add-bar" onSubmit={handleSubmitNew}>
-            <Plus size={13} className="todo-add-icon" />
+            <Plus size={13.5} strokeWidth={ICON_STROKE} className="todo-add-icon" />
             <input
               ref={inputRef}
               className="todo-add-input"
@@ -192,7 +193,7 @@ export const DailyDrawer: React.FC<DailyDrawerProps> = ({
                     onClick={() => onToggleTodo(item)}
                     aria-label={item.done ? "标为未完成" : "标为已完成"}
                   >
-                    {item.done && <Check size={10} strokeWidth={3} />}
+                    {item.done && <Check size={10} strokeWidth={2.4} />}
                   </button>
 
                   {editingId === item.id ? (
@@ -247,7 +248,7 @@ export const DailyDrawer: React.FC<DailyDrawerProps> = ({
                     }
                     aria-label="切换重复周期"
                   >
-                    <Repeat size={11} />
+                    <Repeat size={12} strokeWidth={ICON_STROKE_SM} />
                   </button>
 
                   <button
@@ -257,7 +258,7 @@ export const DailyDrawer: React.FC<DailyDrawerProps> = ({
                     title="删除"
                     aria-label="删除待办"
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={12.5} strokeWidth={ICON_STROKE_SM} />
                   </button>
                 </div>
               );
@@ -287,7 +288,7 @@ export const DailyDrawer: React.FC<DailyDrawerProps> = ({
             title="在 MyWord 中打开完整笔记"
             aria-label="在 MyWord 中打开当日笔记"
           >
-            <ExternalLink size={12} />
+            <ExternalLink size={13} strokeWidth={ICON_STROKE} />
           </button>
         </div>
       </div>

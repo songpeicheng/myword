@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { FolderOpen, Power, Trash2, X } from "lucide-react";
+import { CalendarDays, FolderOpen, Power, Trash2, X } from "lucide-react";
+import { ICON_STROKE } from "./AppIcons";
 import type {
   AppSettings,
   CalendarWidgetSettings,
@@ -72,7 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="modal-header">
           <h2 className="modal-title">设置 · MyWord</h2>
           <button className="icon-btn" onClick={onClose} aria-label="关闭设置">
-            <X size={16} />
+            <X size={15} strokeWidth={ICON_STROKE} />
           </button>
         </div>
 
@@ -89,7 +90,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onChange={(e) => setDraft({ ...draft, defaultNotesDir: e.target.value })}
               />
               <button className="btn" onClick={handlePickDir}>
-                <FolderOpen size={14} />
+                <FolderOpen size={14} strokeWidth={ICON_STROKE} />
                 选择目录
               </button>
             </div>
@@ -229,7 +230,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }
               }}
             >
-              <Trash2 size={13} />
+              <Trash2 size={13.5} strokeWidth={ICON_STROKE} />
               {cleaningAssets ? "扫描中…" : "一键清理"}
             </button>
           </div>
@@ -241,8 +242,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               fontSize: 12,
               fontWeight: 600,
               color: "var(--text-secondary)",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
             }}
           >
+            <CalendarDays size={13.5} strokeWidth={ICON_STROKE} />
             桌面日历与待办挂件
           </div>
 
@@ -309,7 +314,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div className="modal-footer">
           <button className="btn danger" onClick={onQuitApp} title="彻底退出后台与托盘进程">
-            <Power size={13} />
+            <Power size={13.5} strokeWidth={ICON_STROKE} />
             彻底退出 MyWord
           </button>
           <div style={{ display: "flex", gap: 8 }}>

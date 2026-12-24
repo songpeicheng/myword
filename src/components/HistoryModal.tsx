@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Camera, Clock, RotateCcw, X } from "lucide-react";
+import { ICON_STROKE } from "./AppIcons";
 import type { NoteSnapshotMeta } from "../types";
 import { formatRelativeTime } from "../utils/textStats";
 import { tauriApi } from "../services/tauriApi";
@@ -118,16 +119,16 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
       >
         <div className="modal-header">
           <div className="history-header-title">
-            <Clock size={15} />
+            <Clock size={15} strokeWidth={ICON_STROKE} />
             <h2 className="modal-title">历史快照 · {fileTitle}</h2>
           </div>
           <div className="history-header-actions">
             <button type="button" className="btn" onClick={handleCreateManual}>
-              <Camera size={13} />
+              <Camera size={13.5} strokeWidth={ICON_STROKE} />
               立即存档
             </button>
             <button type="button" className="icon-btn" onClick={onClose} aria-label="关闭">
-              <X size={16} />
+              <X size={15} strokeWidth={ICON_STROKE} />
             </button>
           </div>
         </div>
@@ -188,7 +189,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               disabled={!selectedId || loadingSnap || restoring}
               onClick={handleRestore}
             >
-              <RotateCcw size={13} />
+              <RotateCcw size={13.5} strokeWidth={ICON_STROKE} />
               {restoring ? "恢复中…" : "恢复此版本"}
             </button>
           </div>

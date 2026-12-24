@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Command, FileCode2, FileText, Pin, Search, Terminal } from "lucide-react";
+import { Command, FileText, Search, Terminal } from "lucide-react";
+import { AmberPinIcon, ICON_STROKE, MarkdownDocIcon } from "./AppIcons";
 import type { NoteEntry } from "../types";
 import { normalizePathKey } from "../utils/textStats";
 
@@ -175,9 +176,9 @@ export const QuickSwitcherModal: React.FC<QuickSwitcherModalProps> = ({
       >
         <div className="qs-input-row">
           {isCommandMode ? (
-            <Terminal size={15} className="qs-icon accent" />
+            <Terminal size={15} strokeWidth={ICON_STROKE} className="qs-icon accent" />
           ) : (
-            <Search size={15} className="qs-icon" />
+            <Search size={15} strokeWidth={ICON_STROKE} className="qs-icon" />
           )}
           <input
             ref={inputRef}
@@ -210,7 +211,7 @@ export const QuickSwitcherModal: React.FC<QuickSwitcherModalProps> = ({
                     onMouseEnter={() => setSelectedIdx(idx)}
                     onClick={(e) => executeEntry(entry, e.ctrlKey || e.metaKey)}
                   >
-                    <Command size={13} className="qs-item-icon accent" />
+                    <Command size={13.5} strokeWidth={ICON_STROKE} className="qs-item-icon accent" />
                     <span className="qs-item-title">{entry.command.label}</span>
                     {entry.command.hint && (
                       <span className="qs-item-meta">{entry.command.hint}</span>
@@ -229,12 +230,12 @@ export const QuickSwitcherModal: React.FC<QuickSwitcherModalProps> = ({
                   onClick={(e) => executeEntry(entry, e.ctrlKey || e.metaKey)}
                 >
                   {note.format === "md" ? (
-                    <FileCode2 size={13} className="qs-item-icon md" />
+                    <MarkdownDocIcon size={13.5} className="qs-item-icon md" />
                   ) : (
-                    <FileText size={13} className="qs-item-icon txt" />
+                    <FileText size={13.5} strokeWidth={ICON_STROKE} className="qs-item-icon txt" />
                   )}
                   <span className="qs-item-title">{label}</span>
-                  {pinned && <Pin size={11} className="qs-pin-badge" />}
+                  {pinned && <AmberPinIcon size={12} className="qs-pin-badge" />}
                   {note.relativeDir && (
                     <span className="qs-item-meta">{note.relativeDir}</span>
                   )}

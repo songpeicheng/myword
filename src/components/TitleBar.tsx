@@ -1,18 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
-  FileCode2,
   FileText,
   FolderOpen,
-  Maximize2,
-  Minimize2,
-  Minus,
   PanelLeft,
   Plus,
   Save,
   Settings,
   X,
 } from "lucide-react";
+import {
+  ICON_STROKE,
+  ICON_STROKE_SM,
+  MarkdownDocIcon,
+  WinCloseIcon,
+  WinMaximizeIcon,
+  WinMinimizeIcon,
+  WinRestoreIcon,
+} from "./AppIcons";
 import type { DocumentTab } from "../types";
 import { tauriApi } from "../services/tauriApi";
 
@@ -92,6 +97,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   const hasOtherCleanTabs = (keepId: string) =>
     tabs.some((t) => t.id !== keepId && !t.dirty);
   const hasAnyCleanTab = tabs.some((t) => !t.dirty);
+  const activeTabDirty = Boolean(tabs.find((t) => t.id === activeTabId)?.dirty);
 
   return (
     <header className="titlebar">
@@ -102,7 +108,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="切换笔记侧边栏 (Ctrl+\)"
           aria-label="切换笔记侧边栏"
         >
-          <PanelLeft size={16} />
+          <PanelLeft size={15} strokeWidth={ICON_STROKE} />
         </button>
       </div>
 
@@ -127,7 +133,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               title={tab.path || `${tab.title}（未落盘草稿）`}
             >
               <span className={`tab-format-icon ${tab.format}`}>
-                {tab.format === "md" ? <FileCode2 size={13} /> : <FileText size={13} />}
+                {tab.format === "md" ? (
+                  <MarkdownDocIcon size={13.5} />
+                ) : (
+                  <FileText size={13.5} strokeWidth={ICON_STROKE} />
+                )}
               </span>
               <span className="tab-title">{tab.title}</span>
               <span className="tab-end-slot">
@@ -141,7 +151,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
                   title="关闭标签 (Ctrl+W)"
                   aria-label="关闭标签"
                 >
-                  <X size={12} />
+                  <X size={12} strokeWidth={ICON_STROKE_SM} />
                 </button>
               </span>
             </div>
@@ -154,7 +164,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="新建笔记 (Ctrl+N)"
           aria-label="新建笔记"
         >
-          <Plus size={15} />
+          <Plus size={15} strokeWidth={ICON_STROKE} />
         </button>
 
         <div
@@ -171,7 +181,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title={calendarEnabled ? "隐藏桌面日历挂件" : "显示桌面日历挂件"}
           aria-label="切换桌面日历挂件"
         >
-          <CalendarDays size={15} />
+          <CalendarDays size={15} strokeWidth={ICON_STROKE} />
         </button>
         <button
           className="icon-btn"
@@ -179,15 +189,16 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="打开本地文件 (Ctrl+O)"
           aria-label="打开本地文件"
         >
-          <FolderOpen size={15} />
+          <FolderOpen size={15} strokeWidth={ICON_STROKE} />
         </button>
         <button
           className="icon-btn"
           onClick={onQuickSave}
-          title="快速保存 (Ctrl+S)"
+          title={activeTabDirty ? "快速保存未保存更改 (Ctrl+S)" : "快速保存 (Ctrl+S)"}
           aria-label="快速保存"
         >
-          <Save size={15} />
+          <Save size={15} strokeWidth={ICON_STROKE} />
+          {activeTabDirty && <span className="icon-btn-dirty-dot" aria-hidden="true" />}
         </button>
         <button
           className="icon-btn"
@@ -195,7 +206,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="设置 (Ctrl+,)"
           aria-label="设置"
         >
-          <Settings size={15} />
+          <Settings size={15} strokeWidth={ICON_STROKE} />
         </button>
       </div>
 
@@ -206,7 +217,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="最小化"
           aria-label="最小化"
         >
-          <Minus size={14} />
+          <WinMinimizeIcon />
         </button>
         <button
           className="win-ctrl-btn"
@@ -214,7 +225,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title={maximized ? "还原窗口" : "最大化"}
           aria-label={maximized ? "还原窗口" : "最大化"}
         >
-          {maximized ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+          {maximized ? <WinRestoreIcon /> : <WinMaximizeIcon />}
         </button>
         <button
           className="win-ctrl-btn close"
@@ -222,7 +233,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="关闭窗口"
           aria-label="关闭窗口"
         >
-          <X size={15} />
+          <WinCloseIcon />
         </button>
       </div>
 
