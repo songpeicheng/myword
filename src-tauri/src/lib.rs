@@ -775,7 +775,9 @@ pub fn run() {
                     }
                 });
 
-            if let Some(icon) = app.default_window_icon().cloned() {
+            if let Some(icon) =
+                load_embedded_tray_icon().or_else(|| app.default_window_icon().cloned())
+            {
                 tray_builder = tray_builder.icon(icon);
             }
             let _ = tray_builder.build(app)?;
@@ -847,4 +849,30 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running MyWord");
+}
+
+const EMBEDDED_TRAY_ICON_PNG: &[u8] = include_bytes!("../icons/tray-icon.png");
+
+fn load_embedded_tray_icon() -> Option<tauri::image::Image<'static>> {
+    tauri::image::Image::from_bytes(EMBEDDED_TRAY_ICON_PNG)
+        .ok()
+        .map(|img| img.to_owned())
+}
+
+#[cfg(test)]
+mod tray_icon_tests {
+    use super::*;
+
+    #[test]
+    fn embedded_tray_icon_decodes_to_valid_32x32_rgba() {
+        let icon = load_embedded_tray_icon().expect("tray-icon.png must decode cleanly");
+        assert_eq!(icon.width(), 32);
+        assert_eq!(icon.height(), 32);
+        let rgba = icon.rgba();
+        assert_eq!(rgba.len(), 32 * 32 * 4);
+        assert!(
+            rgba.chunks_exact(4).any(|px| px[3] > 200),
+            "tray icon must contain opaque visible pixels"
+        );
+    }
 }

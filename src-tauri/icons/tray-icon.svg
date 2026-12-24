@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="trayBg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EBF0FA" />
+    </linearGradient>
+    <linearGradient id="trayStroke" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4263EB" />
+      <stop offset="100%" stop-color="#2D48B8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed pixel-grid-aligned Porcelain Jade badge with crisp indigo frame -->
+  <rect x="2" y="2" width="28" height="28" rx="7" fill="url(#trayBg)" stroke="url(#trayStroke)" stroke-width="3" />
+
+  <!-- Razor-sharp unobstructed bold M monogram aligned to 16px/32px taskbar grids -->
+  <path
+    d="M9 22.5 V9.5 L16 17 L23 9.5 V22.5"
+    stroke="#2B46B6"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Porcelain Jade Squircle Base (方向 II · 瓷白玉佩极简风) -->
+    <linearGradient id="porcelainBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="58%" stop-color="#F7F9FD" />
+      <stop offset="100%" stop-color="#EBF0FA" />
+    </linearGradient>
+
+    <linearGradient id="porcelainRim" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE4F2" />
+      <stop offset="100%" stop-color="#B9C7DF" />
+    </linearGradient>
+
+    <!-- Porcelain Indigo Two-Tone Folded Page -->
+    <linearGradient id="indigoPage" x1="128" y1="88" x2="392" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A6CF2" />
+      <stop offset="52%" stop-color="#3B5BDB" />
+      <stop offset="100%" stop-color="#2E49BC" />
+    </linearGradient>
+
+    <linearGradient id="indigoFold" x1="312" y1="92" x2="388" y2="168" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE6FF" />
+      <stop offset="100%" stop-color="#9EB6FA" />
+    </linearGradient>
+
+    <linearGradient id="whiteGlyph" x1="176" y1="184" x2="336" y2="352" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EDF2FF" />
+    </linearGradient>
+
+    <filter id="outerShadow" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2B56" flood-opacity="0.16" />
+    </filter>
+
+    <filter id="pageShadow" x="88" y="64" width="336" height="392" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#253E9E" flood-opacity="0.24" />
+    </filter>
+  </defs>
+
+  <!-- Outer Porcelain White Squircle with Crisp Rim for Both Light & Dark Backgrounds -->
+  <g filter="url(#outerShadow)">
+    <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#porcelainBg)" />
+    <rect x="27" y="27" width="458" height="458" rx="109" stroke="url(#porcelainRim)" stroke-width="6" />
+    <!-- Subtle inner top glass highlight -->
+    <rect x="33" y="33" width="446" height="446" rx="103" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="3" />
+  </g>
+
+  <!-- Centered Generous (>=65% Visual Weight) Two-Tone Folded Porcelain-Indigo Page -->
+  <g filter="url(#pageShadow)">
+    <path
+      d="M150 92 H316 L396 172 V388 C396 406.778 380.778 422 362 422 H150 C131.222 422 116 406.778 116 388 V126 C116 107.222 131.222 92 150 92 Z"
+      fill="url(#indigoPage)"
+    />
+    <!-- Subtle inner edge sheen on page -->
+    <path
+      d="M150 95.5 H314.5 L392.5 173.5 V388 C392.5 404.845 378.845 418.5 362 418.5 H150 C133.155 418.5 119.5 404.845 119.5 388 V126 C119.5 109.155 133.155 95.5 150 95.5 Z"
+      stroke="#FFFFFF"
+      stroke-opacity="0.16"
+      stroke-width="3"
+    />
+    <!-- Fold shadow under dog-ear -->
+    <path d="M316 172 L396 172 L396 198 Z" fill="#1F348C" fill-opacity="0.28" />
+    <!-- Two-tone folded page corner -->
+    <path
+      d="M316 92 L396 172 H338 C325.85 172 316 162.15 316 150 V92 Z"
+      fill="url(#indigoFold)"
+    />
+  </g>
+
+  <!-- Bold Architectural 'M' Monogram + Subtle Editorial Accent Bar -->
+  <path
+    d="M174 334 V206 C174 198 183.5 194 189.2 199.6 L256 266.4 L322.8 199.6 C328.5 194 338 198 338 206 V334"
+    stroke="url(#whiteGlyph)"
+    stroke-width="34"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Clean Editorial Accent Rule -->
+  <rect x="196" y="366" width="120" height="14" rx="7" fill="#DCE6FF" fill-opacity="0.72" />
+</svg>
