@@ -7,6 +7,9 @@ let renderCounter = 0;
 const MAX_CACHE_ENTRIES = 60;
 const svgCache = new Map<string, string>();
 
+const MERMAID_FONT_FAMILY =
+  '"Segoe UI Variable Text", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Microsoft YaHei UI", system-ui, sans-serif';
+
 async function loadMermaid(): Promise<MermaidModule["default"]> {
   if (!mermaidPromise) {
     mermaidPromise = import("mermaid").then((mod) => mod.default);
@@ -42,23 +45,36 @@ export async function renderMermaidSvg(
         startOnLoad: false,
         securityLevel: "strict",
         theme: dark ? "dark" : "neutral",
-        fontFamily:
-          '"Segoe UI Variable Text", "Microsoft YaHei UI", "PingFang SC", sans-serif',
+        fontFamily: MERMAID_FONT_FAMILY,
         flowchart: { htmlLabels: true, curve: "basis" },
         themeVariables: dark
           ? {
-              background: "#201f1d",
-              primaryColor: "#2d3548",
-              primaryTextColor: "#ece9e2",
-              primaryBorderColor: "#5b79c9",
-              lineColor: "#8f8a81",
+              background: "#25252a",
+              mainBkg: "#25252a",
+              secondBkg: "#1f1f25",
+              primaryColor: "#2d354c",
+              primaryTextColor: "#eceae4",
+              primaryBorderColor: "#6c86ee",
+              secondaryColor: "#282b36",
+              tertiaryColor: "#1f2026",
+              lineColor: "#8c93a8",
+              textColor: "#eceae4",
+              clusterBkg: "#1e1f26",
+              clusterBorder: "#444a5e",
             }
           : {
               background: "#ffffff",
-              primaryColor: "#eff3fb",
+              mainBkg: "#ffffff",
+              secondBkg: "#f4f6f9",
+              primaryColor: "#eef2fb",
               primaryTextColor: "#1d2129",
-              primaryBorderColor: "#7a97e2",
-              lineColor: "#86909c",
+              primaryBorderColor: "#5c7ae0",
+              secondaryColor: "#f4f6f9",
+              tertiaryColor: "#f8f9fc",
+              lineColor: "#7e8a9c",
+              textColor: "#1d2129",
+              clusterBkg: "#f6f8fc",
+              clusterBorder: "#cfd7e6",
             },
       });
       initializedTheme = themeKey;

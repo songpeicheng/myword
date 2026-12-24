@@ -4,7 +4,9 @@ import React, {
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
 } from "react";
+import { CHECK_ICON_SVG, COPY_ICON_SVG } from "./AppIcons";
 import { renderMarkdownHtml } from "../services/markdown";
 import { isDarkDocumentTheme, renderMermaidSvg } from "../services/mermaidRenderer";
 import { tauriApi } from "../services/tauriApi";
@@ -45,6 +47,19 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     const containerRef = useRef<HTMLDivElement | null>(null);
     const syncingRef = useRef(false);
     const copySeqRef = useRef(0);
+    const [darkTheme, setDarkTheme] = useState<boolean>(() => isDarkDocumentTheme());
+
+    // Live-sync Mermaid diagrams when document data-theme flips between light & dark
+    useEffect(() => {
+      if (typeof MutationObserver === "undefined" || typeof document === "undefined") return;
+      const syncTheme = () => setDarkTheme(isDarkDocumentTheme());
+      const observer = new MutationObserver(syncTheme);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+      return () => observer.disconnect();
+    }, []);
 
     const html = useMemo(
       () =>
@@ -54,22 +69,24 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
       [content, docPath, defaultNotesDir]
     );
 
-    // Hydrate offline Mermaid diagrams asynchronously after Markdown HTML mounts
+    // Hydrate offline Mermaid diagrams asynchronously after Markdown HTML mounts or theme flips
     useEffect(() => {
       const root = containerRef.current;
       if (!root || !html.includes("md-mermaid-block")) return;
 
       let cancelled = false;
-      const dark = isDarkDocumentTheme();
       const blocks = Array.from(
         root.querySelectorAll<HTMLElement>(".md-mermaid-block[data-mermaid]")
       );
       blocks.forEach((block) => {
         const code = block.getAttribute("data-mermaid") || "";
-        renderMermaidSvg(code, dark).then((res) => {
+        block.classList.remove("is-rendered", "is-error");
+        renderMermaidSvg(code, darkTheme).then((res) => {
           if (cancelled || !block.isConnected) return;
           if ("svg" in res) {
-            block.innerHTML = res.svg;
+            block.innerHTML =
+              `<div class="md-mermaid-canvas">${res.svg}</div>` +
+              `<button type="button" class="md-mermaid-copy" title="复制 Mermaid 源码" aria-label="复制 Mermaid 源码">${COPY_ICON_SVG}<span>源码</span></button>`;
             block.classList.add("is-rendered");
           } else {
             block.classList.add("is-error");
@@ -81,7 +98,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
       return () => {
         cancelled = true;
       };
-    }, [html]);
+    }, [html, darkTheme]);
 
     useImperativeHandle(ref, () => ({
       scrollToLine(lineNumber: number) {
@@ -108,18 +125,46 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement;
 
-      // Copy code block button
-      if (target instanceof HTMLButtonElement && target.classList.contains("md-code-copy")) {
-        const block = target.closest(".md-code-block");
+      // Copy code block button (handles clicks on nested SVG or span)
+      const codeCopyBtn = target.closest<HTMLButtonElement>(".md-code-copy");
+      if (codeCopyBtn) {
+        const block = codeCopyBtn.closest(".md-code-block");
         const codeEl = block?.querySelector("pre code");
         const text = codeEl?.textContent || "";
         if (text) {
           void copyPlainText(text).then((ok) => {
-            if (!target.isConnected) return;
-            target.textContent = ok ? "已复制" : "复制失败";
+            if (!codeCopyBtn.isConnected) return;
+            codeCopyBtn.classList.toggle("is-copied", ok);
+            codeCopyBtn.innerHTML = ok
+              ? `${CHECK_ICON_SVG}<span>已复制</span>`
+              : `${COPY_ICON_SVG}<span>复制失败</span>`;
             window.setTimeout(() => {
-              if (target.isConnected) {
-                target.textContent = "复制";
+              if (codeCopyBtn.isConnected) {
+                codeCopyBtn.classList.remove("is-copied");
+                codeCopyBtn.innerHTML = `${COPY_ICON_SVG}<span>复制</span>`;
+              }
+            }, 1400);
+          });
+        }
+        return;
+      }
+
+      // Copy Mermaid source button
+      const mermaidCopyBtn = target.closest<HTMLButtonElement>(".md-mermaid-copy");
+      if (mermaidCopyBtn) {
+        const block = mermaidCopyBtn.closest<HTMLElement>(".md-mermaid-block");
+        const code = block?.getAttribute("data-mermaid") || "";
+        if (code) {
+          void copyPlainText(code).then((ok) => {
+            if (!mermaidCopyBtn.isConnected) return;
+            mermaidCopyBtn.classList.toggle("is-copied", ok);
+            mermaidCopyBtn.innerHTML = ok
+              ? `${CHECK_ICON_SVG}<span>已复制</span>`
+              : `${COPY_ICON_SVG}<span>复制失败</span>`;
+            window.setTimeout(() => {
+              if (mermaidCopyBtn.isConnected) {
+                mermaidCopyBtn.classList.remove("is-copied");
+                mermaidCopyBtn.innerHTML = `${COPY_ICON_SVG}<span>源码</span>`;
               }
             }, 1400);
           });

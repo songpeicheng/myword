@@ -76,43 +76,129 @@ interface CachedTabEditor {
 const editorialHighlight = HighlightStyle.define([
   {
     tag: tags.heading1,
-    fontSize: "1.48em",
-    fontWeight: "650",
-    letterSpacing: "-0.02em",
+    fontSize: "1.85em",
+    fontWeight: "700",
+    letterSpacing: "-0.025em",
     color: "var(--text-primary)",
   },
   {
     tag: tags.heading2,
-    fontSize: "1.24em",
+    fontSize: "1.42em",
     fontWeight: "650",
-    letterSpacing: "-0.015em",
+    letterSpacing: "-0.018em",
     color: "var(--text-primary)",
   },
-  { tag: tags.heading3, fontSize: "1.1em", fontWeight: "600", color: "var(--text-primary)" },
-  { tag: tags.heading4, fontSize: "1.02em", fontWeight: "600", color: "var(--text-primary)" },
+  {
+    tag: tags.heading3,
+    fontSize: "1.18em",
+    fontWeight: "620",
+    letterSpacing: "-0.012em",
+    color: "var(--text-primary)",
+  },
+  {
+    tag: tags.heading4,
+    fontSize: "1.05em",
+    fontWeight: "600",
+    letterSpacing: "-0.008em",
+    color: "var(--text-primary)",
+  },
+  {
+    tag: tags.heading5,
+    fontSize: "0.96em",
+    fontWeight: "600",
+    color: "var(--text-secondary)",
+  },
+  {
+    tag: tags.heading6,
+    fontSize: "0.90em",
+    fontWeight: "600",
+    color: "var(--text-muted)",
+  },
   { tag: tags.strong, fontWeight: "650", color: "var(--text-primary)" },
   { tag: tags.emphasis, fontStyle: "italic", color: "var(--text-secondary)" },
   { tag: tags.strikethrough, textDecoration: "line-through", color: "var(--text-muted)" },
   { tag: tags.link, color: "var(--text-accent)", textDecoration: "none" },
   { tag: tags.url, color: "var(--text-muted)" },
-  {
-    tag: tags.monospace,
-    fontFamily: "var(--font-mono)",
-    fontSize: "0.88em",
-    color: "var(--text-accent)",
-    backgroundColor: "var(--bg-editor-inline-code)",
-    borderRadius: "4px",
-    padding: "1px 4px",
-  },
-  { tag: tags.quote, color: "var(--text-secondary)", fontStyle: "italic" },
-  { tag: tags.atom, color: "var(--text-accent)", fontWeight: "600" },
+  // Keep tags.monospace strictly font-family only so unregistered fenced code blocks
+  // never inherit inline-code pill backgrounds or accent text colors.
+  { tag: tags.monospace, fontFamily: "var(--font-mono)" },
+  { tag: tags.quote, color: "var(--text-secondary)" },
   { tag: tags.processingInstruction, color: "var(--text-muted)", opacity: "0.65" },
-  { tag: tags.punctuation, color: "var(--text-muted)", opacity: "0.7" },
   { tag: tags.meta, color: "var(--text-muted)", opacity: "0.75" },
-  { tag: tags.keyword, color: "var(--hljs-keyword)" },
-  { tag: tags.string, color: "var(--hljs-string)" },
-  { tag: tags.number, color: "var(--hljs-number)" },
-  { tag: tags.comment, color: "var(--hljs-comment)", fontStyle: "italic" },
+  // 12-Token Editorial Syntax Highlighting
+  {
+    tag: [
+      tags.keyword,
+      tags.controlKeyword,
+      tags.definitionKeyword,
+      tags.moduleKeyword,
+      tags.operatorKeyword,
+    ],
+    color: "var(--hljs-keyword)",
+  },
+  {
+    tag: [tags.string, tags.special(tags.string), tags.regexp],
+    color: "var(--hljs-string)",
+  },
+  {
+    tag: [tags.number, tags.integer, tags.float, tags.bool, tags.null, tags.atom],
+    color: "var(--hljs-number)",
+  },
+  {
+    tag: [tags.comment, tags.lineComment, tags.blockComment, tags.docComment],
+    color: "var(--hljs-comment)",
+    fontStyle: "italic",
+  },
+  {
+    tag: [tags.propertyName, tags.attributeName],
+    color: "var(--hljs-property)",
+  },
+  {
+    tag: [tags.variableName, tags.local(tags.variableName), tags.self],
+    color: "var(--hljs-variable)",
+  },
+  {
+    tag: [
+      tags.function(tags.variableName),
+      tags.function(tags.propertyName),
+      tags.definition(tags.variableName),
+    ],
+    color: "var(--hljs-function)",
+  },
+  {
+    tag: [
+      tags.typeName,
+      tags.className,
+      tags.namespace,
+      tags.tagName,
+      tags.standard(tags.typeName),
+    ],
+    color: "var(--hljs-type)",
+  },
+  {
+    tag: [
+      tags.operator,
+      tags.arithmeticOperator,
+      tags.logicOperator,
+      tags.compareOperator,
+      tags.bitwiseOperator,
+      tags.updateOperator,
+      tags.definitionOperator,
+    ],
+    color: "var(--hljs-operator)",
+  },
+  {
+    tag: [
+      tags.punctuation,
+      tags.brace,
+      tags.squareBracket,
+      tags.paren,
+      tags.separator,
+    ],
+    color: "var(--hljs-punctuation)",
+  },
+  { tag: tags.inserted, color: "var(--hljs-addition)" },
+  { tag: tags.deleted, color: "var(--hljs-deletion)" },
 ]);
 
 function blobToBase64(blob: Blob): Promise<string> {

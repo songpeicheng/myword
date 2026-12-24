@@ -33,7 +33,7 @@ describe("markdown service", () => {
     expect(toggled2).toBe("- [x] 任务一\n- [ ] 任务二\n  * [ ] 子任务");
   });
 
-  it("renders interactive checkboxes and resolves relative assets", () => {
+  it("renders interactive checkboxes and resolves relative assets with figure caption", () => {
     const html = renderMarkdownHtml(
       "- [x] 完成\n\n![图](./assets/a.png)",
       "C:\\Notes\\demo.md",
@@ -44,6 +44,8 @@ describe("markdown service", () => {
     expect(html).toContain('data-task-line="1"');
     expect(html).toContain("checked");
     expect(html).toContain("asset://C:\\Notes\\assets\\a.png");
+    expect(html).toContain('<figure class="md-figure">');
+    expect(html).toContain('<figcaption class="md-figcaption">图</figcaption>');
   });
 
   it("strips markdown syntax cleanly to plain text", () => {
@@ -71,5 +73,93 @@ describe("markdown service", () => {
     expect(html).toContain(">核心架构<");
     expect(html).toContain('<mark class="md-highlight">重点标注</mark>');
     expect(html).toContain('class="md-mermaid-block"');
+  });
+
+  it("renders fenced code blocks without double <pre><code> wrapping", () => {
+    const html = renderMarkdownHtml(
+      "```typescript\nconst count = 42;\n```",
+      null,
+      ""
+    );
+    expect(html.startsWith('<div class="md-code-block"')).toBe(true);
+    expect(html).not.toMatch(/<pre[^>]*>\s*<code[^>]*>\s*<div class="md-code-block"/);
+    expect(html.match(/<pre\b/g)?.length).toBe(1);
+    expect(html).toContain('<span class="md-code-lang">TypeScript</span>');
+    expect(html).toContain("hljs-keyword");
+  });
+
+  it("maps echarts/followups aliases and detects unlabeled JSON for syntax highlighting", () => {
+    const md = [
+      "```echarts",
+      '{"xAxis":{"type":"category"},"series":[]}',
+      "```",
+      "",
+      "```followups",
+      '{"items":["a","b"]}',
+      "```",
+      "",
+      "```",
+      '{"autoDetected": true}',
+      "```",
+    ].join("\n");
+
+    const html = renderMarkdownHtml(md, null, "");
+    expect(html).toContain("echarts · JSON");
+    expect(html).toContain("followups · JSON");
+    expect(html).toContain('<span class="md-code-lang">JSON</span>');
+    expect(html).toContain("hljs-attr");
+    expect(html).toContain("hljs-string");
+  });
+
+  it("renders Obsidian/GitHub callouts with default and custom titles", () => {
+    const md = [
+      "> [!NOTE]",
+      "> 默认说明正文",
+      "",
+      "> [!TIP] 最佳实践",
+      ">",
+      "> 多段提示正文",
+      "",
+      "> [!WARNING] 风险提醒",
+      "> 请先备份",
+    ].join("\n");
+
+    const html = renderMarkdownHtml(md, null, "");
+    expect(html).toContain('class="md-callout md-callout-note"');
+    expect(html).toContain('<span class="md-callout-label">说明</span>');
+    expect(html).toContain("默认说明正文");
+    expect(html).toContain('class="md-callout md-callout-tip"');
+    expect(html).toContain('<span class="md-callout-label">最佳实践</span>');
+    expect(html).toContain("多段提示正文");
+    expect(html).toContain('class="md-callout md-callout-warning"');
+    expect(html).toContain('<span class="md-callout-label">风险提醒</span>');
+  });
+
+  it("supports safe <kbd>, <details>, and footnotes while blocking raw HTML XSS", () => {
+    const md = [
+      "按下 <kbd>Ctrl+S</kbd> 快速保存[^save]。",
+      "",
+      "<details>",
+      "<summary>展开细节</summary>",
+      "内部 **Markdown** 正文",
+      "</details>",
+      "",
+      "<script>alert(1)</script>",
+      '<img src="x" onerror="alert(2)">',
+      "",
+      "[^save]: 零弹窗自动落盘至默认目录",
+    ].join("\n");
+
+    const html = renderMarkdownHtml(md, null, "");
+    expect(html).toContain('<kbd class="md-kbd">Ctrl+S</kbd>');
+    expect(html).toContain('<details class="md-details">');
+    expect(html).toContain('<summary class="md-details-summary">展开细节</summary>');
+    expect(html).toContain("<strong>Markdown</strong>");
+    expect(html).toContain('class="md-footnote-ref"');
+    expect(html).toContain('class="md-footnotes"');
+    expect(html).toContain("零弹窗自动落盘至默认目录");
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).not.toContain('onerror="alert(2)"');
   });
 });

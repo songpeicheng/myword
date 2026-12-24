@@ -1,136 +1,180 @@
 .markdown-body {
   color: var(--text-primary);
   font-size: 15px;
-  line-height: 1.84;
+  line-height: 1.78;
   word-wrap: break-word;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.004em;
 }
 
 .markdown-body > *:first-child {
   margin-top: 0;
 }
 
+/* ==================== Headings (Porcelain Book Hierarchy) ==================== */
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3,
 .markdown-body h4,
 .markdown-body h5,
 .markdown-body h6 {
-  margin-top: 1.55em;
-  margin-bottom: 0.65em;
-  font-weight: 650;
-  line-height: 1.32;
-  letter-spacing: -0.02em;
+  margin-top: 1.65em;
+  margin-bottom: 0.62em;
+  line-height: 1.34;
   color: var(--text-primary);
 }
 
 .markdown-body h1 {
-  font-size: 1.9em;
+  font-size: 1.85em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-top: 1.85em;
   padding-bottom: 0.38em;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .markdown-body h2 {
-  font-size: 1.38em;
-  padding-bottom: 0.25em;
+  font-size: 1.42em;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  padding-left: 0.6em;
+  border-left: 3px solid var(--accent);
 }
 
 .markdown-body h3 {
-  font-size: 1.16em;
+  font-size: 1.18em;
+  font-weight: 620;
+  letter-spacing: -0.012em;
 }
 
 .markdown-body h4 {
-  font-size: 1.03em;
+  font-size: 1.05em;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+
+.markdown-body h5 {
+  font-size: 0.96em;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.markdown-body h6 {
+  font-size: 0.90em;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .markdown-body p {
   margin-top: 0;
-  margin-bottom: 1.05em;
+  margin-bottom: 1em;
 }
 
+/* ==================== Links ==================== */
 .markdown-body a {
   color: var(--text-accent);
   text-decoration: none;
   border-bottom: 1px solid var(--accent-soft);
-  transition: border-color 0.14s ease;
+  transition: border-color 0.14s ease, color 0.14s ease;
 }
 
 .markdown-body a:hover {
   border-bottom-color: var(--text-accent);
 }
 
+.markdown-body a.md-external-link::after {
+  content: "↗";
+  display: inline-block;
+  margin-left: 2px;
+  font-size: 0.78em;
+  opacity: 0.62;
+  vertical-align: 0.08em;
+}
+
+/* ==================== Lists & Crisp SVG Task Lists ==================== */
 .markdown-body ul,
 .markdown-body ol {
   margin-top: 0;
-  margin-bottom: 1.05em;
+  margin-bottom: 1em;
   padding-left: 1.65em;
 }
 
+.markdown-body ul ul,
+.markdown-body ul ol,
+.markdown-body ol ul,
+.markdown-body ol ol {
+  margin-top: 0.28em;
+  margin-bottom: 0.32em;
+}
+
 .markdown-body li {
-  margin: 0.34em 0;
+  margin: 0.3em 0;
+}
+
+.markdown-body li::marker {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .markdown-body li.task-list-item {
   list-style-type: none;
-  margin-left: -1.5em;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  position: relative;
+  padding-left: 1.65em;
+  margin-left: -1.65em;
 }
 
 .markdown-body li.task-list-item > p {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  margin: 0 0 0.35em;
+}
+
+.markdown-body li.task-list-item > p:last-child {
+  margin-bottom: 0;
 }
 
 .markdown-body input.task-list-checkbox {
+  position: absolute;
+  left: 0;
+  top: 0.32em;
   appearance: none;
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  margin: 4px 0 0;
-  border-radius: 5px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: 4.5px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-elevated);
   cursor: pointer;
-  flex-shrink: 0;
-  position: relative;
-  transition: all 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .markdown-body input.task-list-checkbox:hover {
   border-color: var(--accent);
 }
 
+.markdown-body input.task-list-checkbox:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .markdown-body input.task-list-checkbox:checked {
-  background: var(--accent);
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.2 6.3 4.9 9 9.8 3.2'/%3E%3C/svg%3E")
+    center / 10px 10px no-repeat;
   border-color: var(--accent);
 }
 
-.markdown-body input.task-list-checkbox:checked::after {
-  content: "";
-  position: absolute;
-  left: 4.5px;
-  top: 1.5px;
-  width: 4.5px;
-  height: 8.5px;
-  border: solid #ffffff;
-  border-width: 0 1.8px 1.8px 0;
-  transform: rotate(45deg);
-}
-
-.markdown-body li.task-list-item.is-done {
+.markdown-body li.task-list-item.is-done > p {
   color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-muted);
 }
 
+/* ==================== Blockquotes & Callout Cards ==================== */
 .markdown-body blockquote {
-  margin: 1.1em 0;
-  padding: 0.7em 1.15em;
-  border-left: 3px solid var(--accent);
-  background: var(--bg-subtle);
-  border-radius: 0 10px 10px 0;
+  margin: 1.15em 0;
+  padding: 0.72em 1.15em;
+  border-left: 3px solid var(--quote-border);
+  background: var(--bg-editor-quote);
+  border-radius: 0 9px 9px 0;
   color: var(--text-secondary);
 }
 
@@ -138,21 +182,88 @@
   margin-bottom: 0;
 }
 
-/* Warm tactile inline code pills */
+.markdown-body blockquote blockquote {
+  margin: 0.65em 0 0.25em;
+  background: transparent;
+}
+
+.markdown-body blockquote.md-callout {
+  padding: 0.78em 1.15em;
+  border-left-width: 3.5px;
+  border-radius: 0 10px 10px 0;
+  color: var(--text-primary);
+}
+
+.markdown-body .md-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  font-size: 0.92em;
+  line-height: 1.4;
+  margin-bottom: 0.42em;
+}
+
+.markdown-body .md-callout-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.markdown-body blockquote.md-callout-note {
+  border-left-color: var(--callout-note-border);
+  background: var(--callout-note-bg);
+}
+.markdown-body blockquote.md-callout-note .md-callout-title {
+  color: var(--callout-note-title);
+}
+
+.markdown-body blockquote.md-callout-tip {
+  border-left-color: var(--callout-tip-border);
+  background: var(--callout-tip-bg);
+}
+.markdown-body blockquote.md-callout-tip .md-callout-title {
+  color: var(--callout-tip-title);
+}
+
+.markdown-body blockquote.md-callout-important {
+  border-left-color: var(--callout-important-border);
+  background: var(--callout-important-bg);
+}
+.markdown-body blockquote.md-callout-important .md-callout-title {
+  color: var(--callout-important-title);
+}
+
+.markdown-body blockquote.md-callout-warning {
+  border-left-color: var(--callout-warning-border);
+  background: var(--callout-warning-bg);
+}
+.markdown-body blockquote.md-callout-warning .md-callout-title {
+  color: var(--callout-warning-title);
+}
+
+.markdown-body blockquote.md-callout-caution {
+  border-left-color: var(--callout-caution-border);
+  background: var(--callout-caution-bg);
+}
+.markdown-body blockquote.md-callout-caution .md-callout-title {
+  color: var(--callout-caution-title);
+}
+
+/* ==================== Inline Code & Elevated Code Cards ==================== */
 .markdown-body code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
-  padding: 0.15em 0.45em;
-  border-radius: 6px;
-  background: var(--bg-subtle);
-  color: var(--text-primary);
+  font-size: 0.87em;
+  padding: 0.14em 0.42em;
+  border-radius: 5px;
+  background: var(--bg-editor-inline-code);
+  color: var(--code-inline-text);
   border: 1px solid var(--border-subtle);
 }
 
-/* Elevated Code Card with Language Header & Copy Button */
 .markdown-body .md-code-block {
-  margin: 1.15em 0;
-  border-radius: 11px;
+  margin: 1.2em 0;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-code);
   overflow: hidden;
@@ -163,7 +274,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 12px;
+  padding: 6px 12px 6px 14px;
   background: var(--bg-code-header);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 11px;
@@ -173,25 +284,36 @@
 
 .markdown-body .md-code-lang {
   font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .markdown-body .md-code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
   font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
 }
 
 .markdown-body .md-code-copy:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.markdown-body .md-code-copy:active {
+  transform: scale(0.95);
+}
+
+.markdown-body .md-code-copy.is-copied {
+  color: var(--text-success);
 }
 
 .markdown-body pre.hljs {
@@ -200,22 +322,25 @@
   background: transparent;
   overflow-x: auto;
   line-height: 1.62;
+  font-size: 1em;
 }
 
 .markdown-body pre.hljs code {
   padding: 0;
   border: none;
   background: transparent;
+  color: var(--text-primary);
   font-size: 0.87em;
 }
 
-/* Full-width Rounded Editorial Tables */
+/* ==================== Modern Light-Card Tables ==================== */
 .markdown-body .md-table-wrap {
   width: 100%;
   overflow-x: auto;
-  margin: 1.15em 0;
+  margin: 1.2em 0;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
   box-shadow: var(--shadow-sm);
 }
 
@@ -224,19 +349,16 @@
   width: 100%;
   margin: 0;
   font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
 }
 
 .markdown-body th,
 .markdown-body td {
   padding: 9px 14px;
   border-bottom: 1px solid var(--border-subtle);
-  border-right: 1px solid var(--border-subtle);
-  text-align: left;
-}
-
-.markdown-body th:last-child,
-.markdown-body td:last-child {
   border-right: none;
+  text-align: left;
+  vertical-align: top;
 }
 
 .markdown-body tbody tr:last-child td {
@@ -248,16 +370,46 @@
   font-weight: 600;
   color: var(--text-secondary);
   font-size: 0.88em;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.markdown-body tbody tr:nth-child(even) td {
+  background: var(--bg-table-stripe);
 }
 
 .markdown-body tbody tr:hover td {
-  background: var(--bg-hover);
+  background: var(--bg-table-hover);
 }
 
+/* ==================== Gradient Rule & Centered Images ==================== */
 .markdown-body hr {
   border: none;
-  border-top: 1px solid var(--border-subtle);
-  margin: 1.8em 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--border-strong) 18%,
+    var(--border-strong) 82%,
+    transparent
+  );
+  margin: 2em 0;
+}
+
+.markdown-body figure.md-figure {
+  margin: 1.25em 0;
+  text-align: center;
+}
+
+.markdown-body figure.md-figure img {
+  margin: 0 auto;
+}
+
+.markdown-body figcaption.md-figcaption {
+  margin-top: 8px;
+  font-size: 0.84em;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .markdown-body img {
@@ -266,16 +418,15 @@
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
-  margin: 0.8em 0;
+  margin: 1em auto;
   display: block;
 }
 
-/* Harmonious Editorial Syntax Tokens */
+/* ==================== 12-Token Editorial Syntax Highlighting ==================== */
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-doctag,
-.hljs-template-tag,
-.hljs-type {
+.hljs-template-tag {
   color: var(--hljs-keyword);
 }
 
@@ -287,16 +438,8 @@
 
 .hljs-number,
 .hljs-literal,
-.hljs-variable,
 .hljs-constant {
   color: var(--hljs-number);
-}
-
-.hljs-title,
-.hljs-title.class_,
-.hljs-title.function_,
-.hljs-section {
-  color: var(--hljs-title);
 }
 
 .hljs-comment,
@@ -307,9 +450,34 @@
 
 .hljs-attr,
 .hljs-attribute,
+.hljs-property {
+  color: var(--hljs-property);
+}
+
+.hljs-variable,
+.hljs-params {
+  color: var(--hljs-variable);
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: var(--hljs-function);
+}
+
+.hljs-type,
+.hljs-title.class_,
 .hljs-name,
 .hljs-tag {
-  color: var(--hljs-attr);
+  color: var(--hljs-type);
+}
+
+.hljs-operator {
+  color: var(--hljs-operator);
+}
+
+.hljs-punctuation {
+  color: var(--hljs-punctuation);
 }
 
 .hljs-built_in,
@@ -318,14 +486,25 @@
   color: var(--hljs-built-in);
 }
 
+.hljs-addition {
+  color: var(--hljs-addition);
+  background: rgba(31, 138, 101, 0.09);
+}
 
-/* Mermaid Diagrams, Wiki-links & Highlights in Preview */
+.hljs-deletion {
+  color: var(--hljs-deletion);
+  background: rgba(207, 61, 58, 0.09);
+}
+
+/* ==================== Mermaid, Wiki-links, Highlights & Safe Extensions ==================== */
 .markdown-body .md-mermaid-block {
-  margin: 1.2em 0;
-  padding: 16px;
+  position: relative;
+  margin: 1.25em 0;
+  padding: 18px 16px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
   text-align: center;
   overflow-x: auto;
 }
@@ -333,6 +512,40 @@
 .markdown-body .md-mermaid-block svg {
   max-width: 100%;
   height: auto;
+}
+
+.markdown-body .md-mermaid-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.markdown-body .md-mermaid-block:hover .md-mermaid-copy,
+.markdown-body .md-mermaid-copy:focus-visible,
+.markdown-body .md-mermaid-copy.is-copied {
+  opacity: 1;
+}
+
+.markdown-body .md-mermaid-copy:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.markdown-body .md-mermaid-copy.is-copied {
+  color: var(--text-success);
+  border-color: var(--text-success);
 }
 
 .markdown-body .md-mermaid-fallback {
@@ -354,6 +567,7 @@
   background: var(--accent-soft);
   padding: 1px 6px;
   border-radius: 5px;
+  border-bottom: none;
   text-decoration: none;
   font-weight: 500;
 }
@@ -363,8 +577,79 @@
 }
 
 .markdown-body .md-highlight {
-  background: rgba(245, 198, 76, 0.32);
+  background: rgba(245, 198, 76, 0.34);
   color: inherit;
   padding: 1px 4px;
   border-radius: 4px;
+}
+
+[data-theme="dark"] .markdown-body .md-highlight {
+  background: rgba(235, 184, 52, 0.25);
+}
+
+.markdown-body .md-kbd {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  line-height: 1.3;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  vertical-align: 0.04em;
+}
+
+.markdown-body .md-details {
+  margin: 1.1em 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.markdown-body .md-details-summary {
+  padding: 9px 14px;
+  font-weight: 600;
+  font-size: 0.94em;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.markdown-body .md-details-body {
+  padding: 8px 14px 12px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.markdown-body .md-details-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .md-footnotes {
+  margin-top: 2.2em;
+  padding-top: 1em;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.88em;
+  color: var(--text-secondary);
+}
+
+.markdown-body .md-footnotes ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.markdown-body .md-footnote-ref a {
+  border-bottom: none;
+  font-size: 0.82em;
+  font-weight: 600;
+  padding: 0 2px;
+}
+
+.markdown-body .md-footnote-backref {
+  border-bottom: none;
+  margin-left: 4px;
+  opacity: 0.72;
 }

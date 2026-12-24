@@ -1,8 +1,116 @@
-import { LanguageDescription } from "@codemirror/language";
+import { LanguageDescription, LanguageSupport, StreamLanguage } from "@codemirror/language";
+
+/**
+ * Resolves a Markdown fence info token to a clean header display label and
+ * canonical highlight.js language identifier.
+ */
+export interface CodeLanguageMeta {
+  raw: string;
+  displayLabel: string;
+  hljsLang: string | null;
+}
+
+const JSON_DOMAIN_ALIASES = new Set(["echarts", "followups", "geojson"]);
+
+const HLJS_ALIAS_MAP: Record<string, string> = {
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  jsonc: "json",
+  json5: "json",
+  echarts: "json",
+  followups: "json",
+  geojson: "json",
+  py: "python",
+  python3: "python",
+  rs: "rust",
+  sh: "bash",
+  shell: "bash",
+  zsh: "bash",
+  yml: "yaml",
+  md: "markdown",
+  ps1: "powershell",
+  pwsh: "powershell",
+  dockerfile: "dockerfile",
+  docker: "dockerfile",
+  patch: "diff",
+  htm: "xml",
+  html: "xml",
+  svg: "xml",
+  toml: "ini",
+  env: "ini",
+  "c++": "cpp",
+  cc: "cpp",
+  hpp: "cpp",
+};
+
+const DISPLAY_NAME_MAP: Record<string, string> = {
+  js: "JavaScript",
+  javascript: "JavaScript",
+  jsx: "JSX",
+  ts: "TypeScript",
+  typescript: "TypeScript",
+  tsx: "TSX",
+  json: "JSON",
+  jsonc: "JSONC",
+  json5: "JSON5",
+  py: "Python",
+  python: "Python",
+  rs: "Rust",
+  rust: "Rust",
+  go: "Go",
+  golang: "Go",
+  sql: "SQL",
+  yaml: "YAML",
+  yml: "YAML",
+  html: "HTML",
+  css: "CSS",
+  scss: "SCSS",
+  less: "Less",
+  xml: "XML",
+  svg: "SVG",
+  bash: "Bash",
+  sh: "Shell",
+  shell: "Shell",
+  zsh: "Zsh",
+  powershell: "PowerShell",
+  ps1: "PowerShell",
+  diff: "Diff",
+  patch: "Diff",
+  toml: "TOML",
+  markdown: "Markdown",
+  md: "Markdown",
+  java: "Java",
+  c: "C",
+  cpp: "C++",
+  "c++": "C++",
+  dockerfile: "Dockerfile",
+  docker: "Dockerfile",
+};
+
+export function resolveCodeLanguageMeta(rawInfo: string): CodeLanguageMeta {
+  const token = rawInfo.trim().split(/\s+/)[0]?.toLowerCase() || "";
+  if (!token) {
+    return { raw: "", displayLabel: "code", hljsLang: null };
+  }
+  if (JSON_DOMAIN_ALIASES.has(token)) {
+    return {
+      raw: token,
+      displayLabel: `${token} · JSON`,
+      hljsLang: "json",
+    };
+  }
+  const hljsLang = HLJS_ALIAS_MAP[token] || token;
+  const displayLabel = DISPLAY_NAME_MAP[token] || token;
+  return { raw: token, displayLabel, hljsLang };
+}
 
 /**
  * Curated lazy-loaded CodeMirror language registry for Markdown fenced code blocks.
- * Avoids bundling 100+ obscure legacy languages from @codemirror/language-data.
+ * Includes common data/config/shell/diff formats without loading 100+ legacy grammars.
  */
 export const curatedCodeLanguages: LanguageDescription[] = [
   LanguageDescription.of({
@@ -20,7 +128,7 @@ export const curatedCodeLanguages: LanguageDescription[] = [
   }),
   LanguageDescription.of({
     name: "JSON",
-    alias: ["json", "jsonc"],
+    alias: ["json", "jsonc", "json5", "echarts", "followups", "geojson"],
     load: () => import("@codemirror/lang-json").then((m) => m.json()),
   }),
   LanguageDescription.of({
@@ -72,5 +180,58 @@ export const curatedCodeLanguages: LanguageDescription[] = [
     name: "C++",
     alias: ["c", "cpp", "c++", "cc", "h", "hpp"],
     load: () => import("@codemirror/lang-cpp").then((m) => m.cpp()),
+  }),
+  LanguageDescription.of({
+    name: "Shell",
+    alias: ["bash", "sh", "shell", "zsh"],
+    load: () =>
+      import("@codemirror/legacy-modes/mode/shell").then(
+        (m) => new LanguageSupport(StreamLanguage.define(m.shell))
+      ),
+  }),
+  LanguageDescription.of({
+    name: "PowerShell",
+    alias: ["powershell", "ps1", "pwsh"],
+    load: () =>
+      import("@codemirror/legacy-modes/mode/powershell").then(
+        (m) => new LanguageSupport(StreamLanguage.define(m.powerShell))
+      ),
+  }),
+  LanguageDescription.of({
+    name: "Diff",
+    alias: ["diff", "patch"],
+    load: () =>
+      import("@codemirror/legacy-modes/mode/diff").then(
+        (m) => new LanguageSupport(StreamLanguage.define(m.diff))
+      ),
+  }),
+  LanguageDescription.of({
+    name: "TOML",
+    alias: ["toml"],
+    load: () =>
+      import("@codemirror/legacy-modes/mode/toml").then(
+        (m) => new LanguageSupport(StreamLanguage.define(m.toml))
+      ),
+  }),
+  LanguageDescription.of({
+    name: "Dockerfile",
+    alias: ["dockerfile", "docker"],
+    load: () =>
+      import("@codemirror/legacy-modes/mode/dockerfile").then(
+        (m) => new LanguageSupport(StreamLanguage.define(m.dockerFile))
+      ),
+  }),
+  LanguageDescription.of({
+    name: "Properties",
+    alias: ["ini", "properties", "env", "conf"],
+    load: () =>
+      import("@codemirror/legacy-modes/mode/properties").then(
+        (m) => new LanguageSupport(StreamLanguage.define(m.properties))
+      ),
+  }),
+  LanguageDescription.of({
+    name: "Markdown",
+    alias: ["md", "markdown"],
+    load: () => import("@codemirror/lang-markdown").then((m) => m.markdown()),
   }),
 ];

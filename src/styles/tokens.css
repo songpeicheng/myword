@@ -8,17 +8,22 @@
   --bg-hover: #edf0f4;
   --bg-active: #e6ebf3;
   --bg-subtle: #f4f6f9;
-  --bg-code: #f7f8fa;
-  --bg-code-header: #eff2f6;
+  --bg-code: #f7f9fc;
+  --bg-code-header: #eff2f7;
   --bg-banner: #fff9eb;
   --border-banner: #f0d799;
   --text-banner: #8a5a14;
 
+  /* Table surfaces */
+  --bg-table-stripe: rgba(28, 65, 125, 0.022);
+  --bg-table-hover: rgba(28, 65, 125, 0.045);
+
   /* Translucent editor block surfaces so CodeMirror's .cm-selectionLayer shines cleanly through */
-  --bg-editor-code: rgba(28, 65, 125, 0.048);
-  --bg-editor-quote: rgba(28, 65, 125, 0.04);
-  --bg-editor-inline-code: rgba(28, 65, 125, 0.055);
-  --bg-editor-active-line: rgba(29, 33, 41, 0.036);
+  --bg-editor-code: rgba(28, 65, 125, 0.044);
+  --bg-editor-code-header: rgba(28, 65, 125, 0.068);
+  --bg-editor-quote: rgba(28, 65, 125, 0.036);
+  --bg-editor-inline-code: rgba(28, 65, 125, 0.056);
+  --bg-editor-active-line: rgba(29, 33, 41, 0.034);
   --selection-bg: rgba(59, 91, 219, 0.2);
   --selection-bg-unfocused: rgba(59, 91, 219, 0.12);
 
@@ -29,29 +34,69 @@
   --text-success: #238663;
   --text-danger: #cf3d3a;
   --text-dirty: #c97a1d;
+  --code-inline-text: #a5355a;
+  --quote-border: #97a9c7;
 
   --border-subtle: #e5e8ee;
-  --border-strong: #d6dbe4;
+  --border-strong: #d5dce6;
   --accent: #3b5bdb;
   --accent-hover: #324ec2;
-  --accent-soft: rgba(59, 91, 219, 0.12);
+  --accent-soft: rgba(59, 91, 219, 0.11);
+  --focus-ring: 0 0 0 2px rgba(59, 91, 219, 0.28);
+
+  /* Subtle Duotone Icon Tokens (Light) */
+  --icon-folder-fill: rgba(59, 91, 219, 0.09);
+  --icon-daily-stroke: #238663;
+  --icon-daily-fill: rgba(35, 134, 99, 0.12);
+  --icon-md-fill: rgba(59, 91, 219, 0.11);
+  --icon-pin: #d98e26;
+  --icon-pin-fill: rgba(217, 142, 38, 0.22);
+
+  /* Callout Semantic Tokens (Translucent for CodeMirror selection compatibility) */
+  --callout-note-border: #3b5bdb;
+  --callout-note-bg: rgba(59, 91, 219, 0.062);
+  --callout-note-title: #2f4cc0;
+
+  --callout-tip-border: #1f8a65;
+  --callout-tip-bg: rgba(31, 138, 101, 0.064);
+  --callout-tip-title: #187253;
+
+  --callout-important-border: #7048e8;
+  --callout-important-bg: rgba(112, 72, 232, 0.062);
+  --callout-important-title: #5d39c9;
+
+  --callout-warning-border: #c97a1d;
+  --callout-warning-bg: rgba(201, 122, 29, 0.072);
+  --callout-warning-title: #a66212;
+
+  --callout-caution-border: #cf3d3a;
+  --callout-caution-bg: rgba(207, 61, 58, 0.065);
+  --callout-caution-title: #b5302d;
 
   --shadow-tab: 0 1px 3px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.06);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
   --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.09);
   --shadow-lg: 0 22px 54px rgba(15, 23, 42, 0.14);
 
-  --font-sans: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", -apple-system, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
   --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", "Microsoft YaHei UI", monospace;
 
-  /* Crisp Porcelain Editorial Syntax Palette (Light) */
-  --hljs-keyword: #9e3860;
-  --hljs-string: #226f58;
-  --hljs-number: #b45526;
-  --hljs-title: #3b5bdb;
-  --hljs-comment: #86909c;
-  --hljs-attr: #545eb2;
-  --hljs-built-in: #9b5d22;
+  /* Crisp Porcelain Editorial Syntax Palette (Light — 12 Semantic Tokens) */
+  --hljs-keyword: #9e3262;
+  --hljs-string: #1f7459;
+  --hljs-number: #b85622;
+  --hljs-comment: #8590a0;
+  --hljs-property: #3c54b4;
+  --hljs-variable: #2c4a6e;
+  --hljs-function: #2c5be0;
+  --hljs-type: #7a42b8;
+  --hljs-operator: #5a6578;
+  --hljs-punctuation: #737f91;
+  --hljs-addition: #1b7f54;
+  --hljs-deletion: #c83a38;
+  --hljs-title: var(--hljs-function);
+  --hljs-attr: var(--hljs-property);
+  --hljs-built-in: #9c5b1f;
 }
 
 :root[data-theme="dark"],
@@ -64,46 +109,91 @@
   --bg-hover: rgba(255, 250, 240, 0.06);
   --bg-active: rgba(126, 151, 246, 0.14);
   --bg-subtle: #242429;
-  --bg-code: #16161a;
-  --bg-code-header: #1e1e23;
+  --bg-code: #17171b;
+  --bg-code-header: #1f1f25;
   --bg-banner: rgba(217, 155, 58, 0.12);
   --border-banner: rgba(217, 155, 58, 0.28);
   --text-banner: #f2c879;
 
+  /* Table surfaces */
+  --bg-table-stripe: rgba(255, 255, 255, 0.024);
+  --bg-table-hover: rgba(255, 255, 255, 0.05);
+
   /* Translucent editor block surfaces so CodeMirror's .cm-selectionLayer shines cleanly through */
-  --bg-editor-code: rgba(255, 255, 255, 0.048);
-  --bg-editor-quote: rgba(255, 255, 255, 0.04);
-  --bg-editor-inline-code: rgba(255, 255, 255, 0.065);
-  --bg-editor-active-line: rgba(255, 255, 255, 0.038);
+  --bg-editor-code: rgba(255, 255, 255, 0.045);
+  --bg-editor-code-header: rgba(255, 255, 255, 0.072);
+  --bg-editor-quote: rgba(255, 255, 255, 0.038);
+  --bg-editor-inline-code: rgba(255, 255, 255, 0.072);
+  --bg-editor-active-line: rgba(255, 255, 255, 0.036);
   --selection-bg: rgba(108, 134, 238, 0.3);
   --selection-bg-unfocused: rgba(108, 134, 238, 0.18);
 
   --text-primary: #eceae4;
-  --text-secondary: #a19d94;
-  --text-muted: #6f6c64;
+  --text-secondary: #a5a29b;
+  --text-muted: #73706a;
   --text-accent: #829bf7;
   --text-success: #4ebd95;
   --text-danger: #eb726e;
   --text-dirty: #e0a44c;
+  --code-inline-text: #e694af;
+  --quote-border: #5a6a91;
 
-  --border-subtle: rgba(255, 250, 240, 0.065);
-  --border-strong: rgba(255, 250, 240, 0.13);
+  --border-subtle: rgba(255, 250, 240, 0.07);
+  --border-strong: rgba(255, 250, 240, 0.14);
   --accent: #6c86ee;
   --accent-hover: #829bf7;
   --accent-soft: rgba(108, 134, 238, 0.18);
+  --focus-ring: 0 0 0 2px rgba(130, 155, 247, 0.36);
+
+  /* Subtle Duotone Icon Tokens (Dark) */
+  --icon-folder-fill: rgba(130, 155, 247, 0.14);
+  --icon-daily-stroke: #57c7a0;
+  --icon-daily-fill: rgba(78, 189, 149, 0.16);
+  --icon-md-fill: rgba(130, 155, 247, 0.17);
+  --icon-pin: #e0a44c;
+  --icon-pin-fill: rgba(224, 164, 76, 0.24);
+
+  /* Callout Semantic Tokens (Dark — Translucent for CodeMirror selection compatibility) */
+  --callout-note-border: #7e97f6;
+  --callout-note-bg: rgba(126, 151, 246, 0.095);
+  --callout-note-title: #9bb0ff;
+
+  --callout-tip-border: #4ebd95;
+  --callout-tip-bg: rgba(78, 189, 149, 0.095);
+  --callout-tip-title: #6ed4af;
+
+  --callout-important-border: #a78bfa;
+  --callout-important-bg: rgba(167, 139, 250, 0.095);
+  --callout-important-title: #c1adff;
+
+  --callout-warning-border: #e5a94c;
+  --callout-warning-bg: rgba(229, 169, 76, 0.1);
+  --callout-warning-title: #f0be6e;
+
+  --callout-caution-border: #eb726e;
+  --callout-caution-bg: rgba(235, 114, 110, 0.1);
+  --callout-caution-title: #f59490;
 
   --shadow-tab: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.62);
 
-  /* Harmonious Warm Editorial Syntax Palette (Dark) */
-  --hljs-keyword: #d9829d;
-  --hljs-string: #7cc4a5;
-  --hljs-number: #e09f6d;
-  --hljs-title: #8ea6f8;
-  --hljs-comment: #726f67;
-  --hljs-attr: #b39cf0;
+  /* Harmonious Velvet Obsidian Syntax Palette (Dark — 12 Semantic Tokens) */
+  --hljs-keyword: #df82a4;
+  --hljs-string: #7bc7a6;
+  --hljs-number: #e5a36e;
+  --hljs-comment: #76746d;
+  --hljs-property: #96aef8;
+  --hljs-variable: #d5cfc3;
+  --hljs-function: #86a5ff;
+  --hljs-type: #bfa1f5;
+  --hljs-operator: #9b9992;
+  --hljs-punctuation: #85827c;
+  --hljs-addition: #69c99e;
+  --hljs-deletion: #ee7d79;
+  --hljs-title: var(--hljs-function);
+  --hljs-attr: var(--hljs-property);
   --hljs-built-in: #e4b572;
 }
 
