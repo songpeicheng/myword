@@ -1,4 +1,9 @@
-; MyWord Windows Installer Script (NSIS Unicode + Modern UI 2)
+; [LEGACY / ARCHIVAL SCRIPT]
+; MyWord standalone Windows Installer Script (NSIS Unicode + Modern UI 2)
+; NOTE: Production releases are built via Tauri's bundled NSIS pipeline
+; (configured in src-tauri/tauri.conf.json + src-tauri/nsis/hooks.nsh).
+; This legacy script is kept only for historical reference and has been
+; updated to use the embedded executable icon instead of a standalone icon.ico.
 Unicode True
 SetCompressor /SOLID lzma
 
@@ -19,7 +24,7 @@ RequestExecutionLevel user
 ShowInstDetails show
 ShowUninstDetails show
 
-; Branding & Minimalist Line-Art Icon Assets
+; Branding & Porcelain Jade Icon Assets
 !define MUI_ABORTWARNING
 !define MUI_ICON "..\icons\icon.ico"
 !define MUI_UNICON "..\icons\icon.ico"
@@ -59,19 +64,20 @@ Section "MyWord 主程序（必选）" SecCore
 
   File "..\..\release\staging\MyWord.exe"
   File "..\..\release\staging\WebView2Loader.dll"
-  File "..\icons\icon.ico"
+  ; Remove any stale standalone icon.ico left by older installers
+  Delete "$INSTDIR\icon.ico"
 
   ; Start Menu Shortcuts
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
-  CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\icon.ico" 0 "" "" "MyWord — 极简 TXT / Markdown 记事本与桌面日历"
-  CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\icon.ico" 0
+  CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0 "" "" "MyWord — 极简 TXT / Markdown 记事本与桌面日历"
+  CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\${APP_EXE}" 0
 
   ; Write Uninstaller & Add/Remove Programs Metadata
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "DisplayName" "${APP_NAME} — TXT / Markdown 记事本"
   WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "Publisher" "${APP_PUBLISHER}"
-  WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "DisplayIcon" "$INSTDIR\icon.ico"
+  WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "DisplayIcon" '"$INSTDIR\${APP_EXE}",0'
   WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_REG_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_REG_KEY}" "NoModify" 1
@@ -83,17 +89,17 @@ Section "MyWord 主程序（必选）" SecCore
 SectionEnd
 
 Section "创建桌面快捷方式" SecDesktopShortcut
-  CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\icon.ico" 0 "" "" "MyWord — 极简 TXT / Markdown 记事本与桌面日历"
+  CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0 "" "" "MyWord — 极简 TXT / Markdown 记事本与桌面日历"
 SectionEnd
 
 Section "注册 .md / .txt 文件关联" SecFileAssoc
   ; Register MyWord ProgIDs in HKCU (no admin required)
   WriteRegStr HKCU "Software\Classes\MyWord.Markdown" "" "Markdown 文档 (MyWord)"
-  WriteRegStr HKCU "Software\Classes\MyWord.Markdown\DefaultIcon" "" "$INSTDIR\icon.ico,0"
+  WriteRegStr HKCU "Software\Classes\MyWord.Markdown\DefaultIcon" "" '"$INSTDIR\${APP_EXE}",0'
   WriteRegStr HKCU "Software\Classes\MyWord.Markdown\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
 
   WriteRegStr HKCU "Software\Classes\MyWord.Text" "" "纯文本文档 (MyWord)"
-  WriteRegStr HKCU "Software\Classes\MyWord.Text\DefaultIcon" "" "$INSTDIR\icon.ico,0"
+  WriteRegStr HKCU "Software\Classes\MyWord.Text\DefaultIcon" "" '"$INSTDIR\${APP_EXE}",0'
   WriteRegStr HKCU "Software\Classes\MyWord.Text\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
 
   ; Register OpenWithProgids so Windows preserves user choice & lists MyWord cleanly
@@ -102,13 +108,13 @@ Section "注册 .md / .txt 文件关联" SecFileAssoc
   WriteRegStr HKCU "Software\Classes\.txt\OpenWithProgids" "MyWord.Text" ""
 
   ; Notify Explorer shell to refresh icon & association cache
-  System::Call 'shell32.dll::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
 SectionEnd
 
 ; Component descriptions
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "安装 MyWord 主程序、桌面毛玻璃日历挂件以及开始菜单快捷方式。"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktopShortcut} "在桌面创建带有极简线条图标的 MyWord 快捷方式。"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktopShortcut} "在桌面创建 MyWord 快捷方式。"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecFileAssoc} "将 MyWord 注册为 .md / .markdown / .txt 文件的推荐打开方式。"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -134,5 +140,5 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Classes\MyWord.Markdown"
   DeleteRegKey HKCU "Software\Classes\MyWord.Text"
 
-  System::Call 'shell32.dll::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
 SectionEnd
