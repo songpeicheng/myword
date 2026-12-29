@@ -9,15 +9,15 @@ import type { NoteEntry } from "../types";
 
 const SAMPLE_NOTES: NoteEntry[] = [
   {
-    path: "C:\\Notes\\AI知识库\\BID\\标书规范.md",
-    name: "标书规范.md",
-    title: "标书生成基线规范（BID-3）",
+    path: "C:\\Notes\\产品设计\\架构\\系统规范.md",
+    name: "系统规范.md",
+    title: "系统架构设计规范（V2）",
     preview: "",
     format: "md",
     createdMs: 1,
     modifiedMs: 1,
     sizeBytes: 100,
-    relativeDir: "AI知识库/BID",
+    relativeDir: "产品设计/架构",
     isDaily: false,
     dailyDate: null,
   },
@@ -38,25 +38,25 @@ const SAMPLE_NOTES: NoteEntry[] = [
 
 describe("wikiLinks utilities", () => {
   it("parses standard and aliased wiki-links", () => {
-    expect(parseWikiLinkInner("标书规范")).toEqual({
-      target: "标书规范",
+    expect(parseWikiLinkInner("系统规范")).toEqual({
+      target: "系统规范",
       alias: null,
-      displayText: "标书规范",
+      displayText: "系统规范",
     });
-    expect(parseWikiLinkInner("标书规范|BID 基线")).toEqual({
-      target: "标书规范",
-      alias: "BID 基线",
-      displayText: "BID 基线",
+    expect(parseWikiLinkInner("系统规范|架构基线")).toEqual({
+      target: "系统规范",
+      alias: "架构基线",
+      displayText: "架构基线",
     });
     expect(parseWikiLinkInner("   ")).toBeNull();
   });
 
   it("resolves wiki-link target by stem, relative path, or title", () => {
-    expect(resolveWikiLinkTarget("标书规范", SAMPLE_NOTES)?.path).toBe(SAMPLE_NOTES[0].path);
-    expect(resolveWikiLinkTarget("AI知识库/BID/标书规范", SAMPLE_NOTES)?.path).toBe(
+    expect(resolveWikiLinkTarget("系统规范", SAMPLE_NOTES)?.path).toBe(SAMPLE_NOTES[0].path);
+    expect(resolveWikiLinkTarget("产品设计/架构/系统规范", SAMPLE_NOTES)?.path).toBe(
       SAMPLE_NOTES[0].path
     );
-    expect(resolveWikiLinkTarget("标书生成基线规范（BID-3）", SAMPLE_NOTES)?.path).toBe(
+    expect(resolveWikiLinkTarget("系统架构设计规范（V2）", SAMPLE_NOTES)?.path).toBe(
       SAMPLE_NOTES[0].path
     );
     expect(resolveWikiLinkTarget("不存在的文档", SAMPLE_NOTES)).toBeNull();
@@ -64,8 +64,8 @@ describe("wikiLinks utilities", () => {
 
   it("resolves relative local markdown links", () => {
     const resolved = resolveLocalMarkdownHref(
-      "./标书规范.md",
-      "C:\\Notes\\AI知识库\\BID\\总览.md",
+      "./系统规范.md",
+      "C:\\Notes\\产品设计\\架构\\总览.md",
       "C:\\Notes",
       SAMPLE_NOTES
     );
@@ -76,8 +76,8 @@ describe("wikiLinks utilities", () => {
   });
 
   it("extracts clean todo text from markdown lines", () => {
-    expect(extractTaskTextFromLine("  - [ ] 提交 **BID-3** [架构评审](https://a.b)")).toBe(
-      "提交 BID-3 架构评审"
+    expect(extractTaskTextFromLine("  - [ ] 提交 **V2** [架构评审](https://a.b)")).toBe(
+      "提交 V2 架构评审"
     );
     expect(extractTaskTextFromLine("## 完成 `v0.2.0` 发版")).toBe("完成 v0.2.0 发版");
     expect(extractTaskTextFromLine("   ")).toBe("");

@@ -2,6 +2,12 @@
   "name": "myword",
   "private": true,
   "version": "0.2.0",
+  "description": "极致轻量、快速保存的 Windows 桌面 TXT 与 Markdown 记事本，内置离线桌面日历与待办挂件",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/songpeicheng/myword.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

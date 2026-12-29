@@ -3,6 +3,8 @@ name = "myword"
 version = "0.2.0"
 description = "MyWord — 极致轻量、快速保存的 TXT 与 Markdown 记事本（含桌面日历待办挂件）"
 authors = ["MyWord"]
+license = "MIT"
+repository = "https://github.com/songpeicheng/myword"
 edition = "2021"
 
 [lib]
